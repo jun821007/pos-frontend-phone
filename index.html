@@ -4127,6 +4127,22 @@
             if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
             return s;
         }
+        function customerNamePunctuationErrorForUser(customer) {
+            const who = String((User && (User.name || User.username)) || '').trim();
+            if (who !== '小良哥') return null;
+            const name = String(customer || '').replace(/\s+/g, ' ').trim();
+            if (!name || name === '過路客') return null;
+            try {
+                if (/[\p{P}\p{S}]/u.test(name)) {
+                    return '客戶名稱不可使用標點符號，請用空白分隔（例如：小花 學妹）';
+                }
+            } catch (e) {
+                if (/[^\u4e00-\u9fffA-Za-z0-9\s\u3000]/.test(name)) {
+                    return '客戶名稱不可使用標點符號，請用空白分隔（例如：小花 學妹）';
+                }
+            }
+            return null;
+        }
         function booksEscape(s) {
             return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
@@ -6303,6 +6319,8 @@
                     const v = String(document.getElementById('sw-cust').value || '').replace(/\s+/g, ' ').trim();
                     if (!v) { Swal.showValidationMessage('請填客人名稱'); return false; }
                     if (v.length > 50) { Swal.showValidationMessage('名稱太長'); return false; }
+                    const punctErr = customerNamePunctuationErrorForUser(v);
+                    if (punctErr) { Swal.showValidationMessage(punctErr); return false; }
                     return v;
                 }
             });
@@ -7201,7 +7219,12 @@
                 });
                 if (!confirm.isConfirmed) return;
                 const custRaw = amend ? amend.customer : (document.getElementById('cust-name').value || '過路客');
-                const cust = String(custRaw || '').trim() || '過路客';
+                const cust = String(custRaw || '').replace(/\s+/g, ' ').trim() || '過路客';
+                const custPunctErr = customerNamePunctuationErrorForUser(cust);
+                if (custPunctErr) {
+                    Swal.fire({ icon: 'warning', title: '客戶名稱格式', text: custPunctErr, background: '#26221e', color: 'white' });
+                    return;
+                }
                 const pay = amend ? amend.payMethod : document.querySelector('input[name="pay"]:checked').value;
                 const oid = amend ? amend.orderId : ('ORD' + Date.now().toString().slice(-6));
                 const markEl = document.getElementById('order-peer-mark');
