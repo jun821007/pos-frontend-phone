@@ -2676,7 +2676,7 @@
             const compact = !!opts.compact;
             const idPrefix = opts.idPrefix || 'group';
             if (BlackList.orders.includes(g.orderId)) return ''; 
-            OrderRegistry[g.orderId] = { customer: g.customer || '過路客', items: g.items || [] };
+            OrderRegistry[g.orderId] = { customer: g.customer || '過路客', items: g.items || [], payMethod: g.payMethod || '' };
             let payBadge = '';
             if (g.status === 'Pending') {
                 if (g.payMethod === 'linepay') {
@@ -7152,9 +7152,11 @@
             }
             const sample = salesItems[0] || (g.items && g.items[0]) || {};
             const customer = String((g && g.customer) || sample.customer || '過路客').trim() || '過路客';
-            const payMethod = String(sample.payMethod || (g && g.payMethod) || 'cash').trim() || 'cash';
             const isPending = String(sample.status || '') === 'Pending'
                 || (DB.pending || []).some(i => String(i.orderId) === String(orderId) && i.status === 'Pending');
+            // 未結補 key 不可預設成現金（現金會已結；預設現金＋繼承未結會寫出怪帳）
+            const payMethod = String(sample.payMethod || (g && g.payMethod) || (isPending ? 'credit' : 'cash')).trim()
+                || (isPending ? 'credit' : 'cash');
             const todayYmd = ymdTaipei(new Date());
             const orderDay = ymdTaipei(parseLedgerDate(sample.time || (g && g.time)));
             // 未結可持續補 key；已結只能補當日
