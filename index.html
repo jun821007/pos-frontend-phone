@@ -5747,7 +5747,13 @@
                     <div id="today-expense-group" class="accordion-content">${filteredExpense.map(i => renderExpenseRow(i)).join('')}</div>
                 </div>`;
             }
-            filteredIncome.forEach(g => { html += renderOrderRow(g, { allowAmend: true }); });
+            filteredIncome.forEach(g => {
+                html += renderOrderRow(g, {
+                    allowAmend: true,
+                    // 未結可點金額改價（同步利潤／潛在毛利／入帳後記帳）
+                    editablePending: String(g.status) === 'Pending'
+                });
+            });
             div.innerHTML = html;
             if (tokens.length && !html.trim()) div.innerHTML = '<div class="text-center text-slate-500 py-8">沒有符合搜尋條件的異動</div>';
             document.getElementById('today-cash').innerText = stats.cash.toLocaleString();
@@ -6076,7 +6082,12 @@
             let html = '';
             if (filteredIncome.length > 0) {
                 html += `<div class="mb-3"><div class="px-3 py-2 text-xs font-semibold text-green-400/90 border-b border-slate-800 bg-slate-900/40">收入 · ${filteredIncome.length} 筆</div>`;
-                filteredIncome.forEach(g => { html += renderOrderRow(g, { allowAmend: canAmendOrderGroup(g) }); });
+                filteredIncome.forEach(g => {
+                    html += renderOrderRow(g, {
+                        allowAmend: canAmendOrderGroup(g),
+                        editablePending: String(g.status) === 'Pending'
+                    });
+                });
                 html += '</div>';
             }
             if (filteredExpense.length > 0) {
@@ -6400,6 +6411,33 @@
             }
         }
 
+        async function refreshLedgerViewsAfterAmountEdit() {
+            try {
+                const fd = await API.getTodaySalesOnly();
+                if (fd && fd.status !== 'error' && fd.todaySales) DB.sales = fd.todaySales;
+            } catch (e) { console.warn('刷新今日帳務失敗:', e); }
+            try {
+                if (!document.getElementById('view-pending')?.classList.contains('hidden')) await loadPending();
+                else {
+                    const res = await API.getPendingOrders();
+                    DB.pending = res || [];
+                }
+            } catch (e) { console.warn('刷新未結失敗:', e); }
+            try {
+                const elS = document.getElementById('h-start');
+                const elE = document.getElementById('h-end');
+                if (elS && elE && elS.value && elE.value && !document.getElementById('view-history')?.classList.contains('hidden')) {
+                    const res = await API.getHistory(elS.value, elE.value);
+                    DB.history = Array.isArray(res) ? res : (res.history || []);
+                }
+            } catch (e) { console.warn('刷新歷史失敗:', e); }
+            if (!document.getElementById('view-report')?.classList.contains('hidden')) renderReport();
+            if (!document.getElementById('view-history')?.classList.contains('hidden')) renderHistoryList();
+            if (!document.getElementById('view-pending')?.classList.contains('hidden')) renderPendingList();
+            if (!document.getElementById('view-books')?.classList.contains('hidden') && typeof loadBooksReport === 'function') {
+                try { await loadBooksReport({ silent: true }); } catch (e) { console.warn('刷新記帳失敗:', e); }
+            }
+        }
         async function applyPendingItemSale(orderId, itemId, newSale, currentSale, extra = {}) {
             const hasExtra = extra.cost !== undefined || !!extra.name;
             if (newSale === Number(currentSale) && !hasExtra) return true;
@@ -6413,13 +6451,14 @@
                 ...(extra.name ? { name: extra.name } : {}),
                 person: User.name
             });
-            Swal.close();
             if (res && res.status === 'error') {
                 Swal.fire({ icon: 'error', title: '更新失敗', text: res.msg || '請重試', background: '#26221e', color: 'white' });
                 return false;
             }
-            await loadPending();
-            fetchData();
+            await refreshLedgerViewsAfterAmountEdit();
+            try {
+                if (!document.getElementById('view-report')?.classList.contains('hidden')) expandOrderInReport(orderId);
+            } catch (e) { /* ignore */ }
             Swal.fire({ icon: 'success', title: newSale === 0 ? '已改為贈品' : '已更新', toast: true, position: 'top', timer: 1500, showConfirmButton: false, background: '#26221e', color: 'white' });
             return true;
         }
