@@ -364,7 +364,7 @@
                         <span id="amend-banner-text" class="truncate min-w-0">補 key 中</span>
                         <button type="button" onclick="cancelAmendOrder()" class="shrink-0 text-cyan-300 underline">取消</button>
                     </div>
-                    <div class="grid grid-cols-2 gap-1.5 md:gap-2 amend-hide-when-active"><input type="text" id="cust-name" list="ledger-customers" autocomplete="off" onfocus="loadLedgerCustomers()" class="w-full py-1.5 md:p-2 rounded-lg input-dark text-xs md:text-sm text-center" placeholder="客戶名稱"><datalist id="ledger-customers"></datalist><button type="button" id="staff-name-btn" onclick="togglePeerTransferMode()" title="點一下＝調貨模式，再點恢復" class="flex flex-col items-center justify-center py-1.5 md:p-2 bg-slate-700/50 rounded-lg border border-transparent transition"><span id="staff-name" class="text-[10px] md:text-xs font-bold">--</span><span id="peer-transfer-hint" class="hidden text-[9px] font-bold text-orange-300 leading-none mt-0.5">調貨中</span></button></div>
+                    <div class="grid grid-cols-2 gap-1.5 md:gap-2 amend-hide-when-active"><input type="text" id="cust-name" list="ledger-customers" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" name="pos-cust-name-nofill" onfocus="onCustNameFocus()" class="w-full py-1.5 md:p-2 rounded-lg input-dark text-xs md:text-sm text-center" placeholder="客戶名稱"><datalist id="ledger-customers"></datalist><button type="button" id="staff-name-btn" onclick="togglePeerTransferMode()" title="點一下＝調貨模式，再點恢復" class="flex flex-col items-center justify-center py-1.5 md:p-2 bg-slate-700/50 rounded-lg border border-transparent transition"><span id="staff-name" class="text-[10px] md:text-xs font-bold">--</span><span id="peer-transfer-hint" class="hidden text-[9px] font-bold text-orange-300 leading-none mt-0.5">調貨中</span></button></div>
                     <div class="flex gap-1 md:gap-2 items-center text-center text-[10px] md:text-xs amend-hide-when-active">
                         <div class="grid grid-cols-3 flex-1 min-w-0 gap-1 md:gap-2">
                         <label><input type="radio" name="pay" value="cash" checked class="peer hidden"><div class="py-1.5 md:p-2 rounded border border-slate-600 peer-checked:bg-green-600 peer-checked:text-white cursor-pointer">現金</div></label>
@@ -1262,6 +1262,7 @@
             } 
             restoreAmendTarget();
             updateAmendBanner();
+            try { applyCustNameInputMode(); } catch (e) { /* ignore */ }
             fetchData(); 
         }
         const INV_CACHE_KEY = 'pos_inv_cache_v2';
@@ -8334,14 +8335,53 @@
 
         // ---- 客戶帳本：掛帳收款／儲值金／對帳單 ----
         let LedgerCustomers = { at: 0, list: [] };
+        // 手機：結帳客戶欄不綁 datalist、不帶入歷史名字（避免鍵盤彈出時卡頓）
+        function isMobileCustInput() {
+            try {
+                return window.innerWidth < 768 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024);
+            } catch (e) { return window.innerWidth < 768; }
+        }
+        function applyCustNameInputMode() {
+            const el = document.getElementById('cust-name');
+            if (!el) return;
+            const mobile = isMobileCustInput();
+            if (mobile) {
+                el.removeAttribute('list');
+                const dl = document.getElementById('ledger-customers');
+                if (dl) dl.innerHTML = '';
+            } else {
+                el.setAttribute('list', 'ledger-customers');
+            }
+        }
+        function onCustNameFocus() {
+            applyCustNameInputMode();
+            if (isMobileCustInput()) return;
+            loadLedgerCustomers();
+        }
+        let _custNameModeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(_custNameModeTimer);
+            _custNameModeTimer = setTimeout(applyCustNameInputMode, 200);
+        });
         async function loadLedgerCustomers(force) {
-            if (!force && Date.now() - LedgerCustomers.at < 5 * 60 * 1000) return LedgerCustomers.list;
+            if (!force && Date.now() - LedgerCustomers.at < 5 * 60 * 1000) {
+                if (!isMobileCustInput()) {
+                    const dl0 = document.getElementById('ledger-customers');
+                    if (dl0 && !dl0.children.length && LedgerCustomers.list.length) {
+                        dl0.innerHTML = LedgerCustomers.list.map(c => `<option value="${booksEscape(c.name)}"></option>`).join('');
+                    }
+                }
+                return LedgerCustomers.list;
+            }
             try {
                 const r = await API.getLedgerCustomers();
                 if (r && r.status === 'success') LedgerCustomers = { at: Date.now(), list: r.customers || [] };
             } catch (e) { console.warn('客戶清單讀取失敗', e); }
             const dl = document.getElementById('ledger-customers');
-            if (dl) dl.innerHTML = LedgerCustomers.list.map(c => `<option value="${booksEscape(c.name)}"></option>`).join('');
+            if (dl) {
+                if (isMobileCustInput()) dl.innerHTML = '';
+                else dl.innerHTML = LedgerCustomers.list.map(c => `<option value="${booksEscape(c.name)}"></option>`).join('');
+            }
             return LedgerCustomers.list;
         }
         function ledgerBalanceText(b) {
