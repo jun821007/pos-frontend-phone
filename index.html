@@ -206,6 +206,7 @@
         .list-row-exp { border-bottom: 1px solid #3d3731; padding: 12px 8px; background: rgba(120, 40, 30, 0.18); }
         .cp-box { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; line-height: 1.2; }
         .cp-cost { font-size: 10px; color: #7a7168; }
+        body.pos-hide-cost .pos-cost { display: none !important; }
         .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem)); }
         /* 直屏時結帳區塊：蓋過底導覽、固定高度、清單可捲動、確認結帳固定可見 */
         #cart-panel.mobile-cart-open { height: 100dvh !important; max-height: 100dvh !important; display: flex !important; flex-direction: column !important; overflow: hidden; z-index: 60 !important; }
@@ -291,6 +292,7 @@
             <span class="text-xs font-bold tracking-wide text-slate-500 leading-tight">內部 POS</span>
         </div>
         <button type="button" id="d-nav-pos" onclick="switchView('pos')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-yellow-400 bg-slate-800 transition hover:opacity-95"><i class="fa-solid fa-cash-register w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">收銀</span></button>
+        <button type="button" id="d-nav-sendrepair" onclick="switchView('sendrepair')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-screwdriver-wrench w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">送修</span></button>
         <button type="button" id="d-nav-report" onclick="openReport()" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-file-invoice-dollar w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">今日</span></button>
         <button type="button" id="d-nav-history" onclick="openHistory()" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-chart-pie w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">歷史</span></button>
         <button type="button" id="d-nav-pending" onclick="openPending()" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-wallet w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">未結</span></button>
@@ -300,6 +302,7 @@
         <button type="button" id="d-nav-salary" onclick="openSalary()" style="display:none" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-sack-dollar w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">薪資</span></button>
         <button type="button" id="d-nav-setting" onclick="switchView('setting')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-gear w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">設定</span></button>
         <div class="mt-auto pt-4 border-t border-slate-800/80">
+            <button type="button" id="cost-eye-btn" onclick="togglePosCost()" title="顯示或隱藏成本" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-yellow-400 hover:bg-slate-800 transition text-left mb-1"><i id="cost-eye-icon" class="fa-solid fa-eye w-5 text-center text-lg shrink-0"></i><span id="cost-eye-label" class="text-sm font-semibold">成本</span></button>
             <button type="button" onclick="softRefresh()" title="重新同步庫存與帳務" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-blue-400 hover:bg-slate-800 transition text-left"><i class="fa-solid fa-sync w-5 text-center text-lg shrink-0"></i><span class="text-sm font-semibold">同步</span></button>
         </div>
     </aside>
@@ -741,7 +744,15 @@
         </div>
     </main>
 
-    <nav class="md:hidden fixed bottom-0 w-full h-16 bg-slate-950 border-t border-slate-800 flex z-50"><div onclick="switchView('pos')" id="m-nav-pos" class="mobile-nav-item active"><i class="fa-solid fa-cash-register"></i>收銀</div><div onclick="openReport()" id="m-nav-report" class="mobile-nav-item"><i class="fa-solid fa-file-invoice-dollar"></i>今日</div><div onclick="openPending()" id="m-nav-pending" class="mobile-nav-item"><i class="fa-solid fa-wallet"></i>未結</div><div onclick="openHistory()" id="m-nav-history" class="mobile-nav-item"><i class="fa-solid fa-chart-pie"></i>歷史</div><div onclick="switchView('restock')" id="m-nav-restock" class="mobile-nav-item"><i class="fa-solid fa-dolly"></i>進貨</div><div onclick="openRestockAlert()" id="m-nav-restockalert" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-bell"></i>補貨</div><div onclick="openBooks()" id="m-nav-books" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-book"></i>記帳</div><div onclick="openSalary()" id="m-nav-salary" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-sack-dollar"></i>薪資</div><div onclick="switchView('setting')" id="m-nav-setting" class="mobile-nav-item"><i class="fa-solid fa-gear"></i>設定</div></nav>
+        <div id="view-sendrepair" class="hidden view-section flex-1 flex flex-col overflow-hidden p-4 pb-24 md:pb-4">
+            <div class="flex items-center justify-between gap-3 mb-3 shrink-0">
+                <h2 class="text-xl font-bold text-white">送修</h2>
+                <button type="button" onclick="loadSendRepairs()" class="text-sm text-blue-400">重新整理</button>
+            </div>
+            <div id="send-repair-filters" class="flex gap-2 overflow-x-auto no-scrollbar mb-3 shrink-0"></div>
+            <div id="send-repair-list" class="flex-1 overflow-y-auto space-y-2 min-h-0"></div>
+        </div>
+    <nav class="md:hidden fixed bottom-0 w-full h-16 bg-slate-950 border-t border-slate-800 flex z-50"><div onclick="switchView('pos')" id="m-nav-pos" class="mobile-nav-item active"><i class="fa-solid fa-cash-register"></i>收銀</div><div onclick="switchView('sendrepair')" id="m-nav-sendrepair" class="mobile-nav-item"><i class="fa-solid fa-screwdriver-wrench"></i>送修</div><div onclick="openReport()" id="m-nav-report" class="mobile-nav-item"><i class="fa-solid fa-file-invoice-dollar"></i>今日</div><div onclick="openPending()" id="m-nav-pending" class="mobile-nav-item"><i class="fa-solid fa-wallet"></i>未結</div><div onclick="openHistory()" id="m-nav-history" class="mobile-nav-item"><i class="fa-solid fa-chart-pie"></i>歷史</div><div onclick="switchView('restock')" id="m-nav-restock" class="mobile-nav-item"><i class="fa-solid fa-dolly"></i>進貨</div><div onclick="openRestockAlert()" id="m-nav-restockalert" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-bell"></i>補貨</div><div onclick="openBooks()" id="m-nav-books" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-book"></i>記帳</div><div onclick="openSalary()" id="m-nav-salary" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-sack-dollar"></i>薪資</div><div onclick="switchView('setting')" id="m-nav-setting" class="mobile-nav-item"><i class="fa-solid fa-gear"></i>設定</div></nav>
 
     <script src="phone-kit.js"></script>
     <script>
@@ -847,6 +858,25 @@
             const body = await res.json().catch(() => ({}));
             if (!res.ok && (!body || body.status !== 'error')) return { status: 'error', msg: (body && (body.msg || body.message)) || '瑕疵寫入失敗' };
             return body;
+          },
+          listSendRepairs: async (status) => {
+            const q = status ? `?status=${encodeURIComponent(status)}` : '';
+            const res = await fetch(`${API_BASE_URL}/send-repairs${q}`);
+            const body = await res.json().catch(() => null);
+            if (!res.ok) return { status: 'error', msg: (body && (body.msg || body.message)) || '送修讀取失敗' };
+            return body || { status: 'error', msg: '送修讀取失敗' };
+          },
+          createSendRepair: async (data) => {
+            const res = await fetch(`${API_BASE_URL}/send-repairs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
+            const body = await res.json().catch(() => null);
+            if (!res.ok) return { status: 'error', msg: (body && (body.msg || body.message)) || '送修寫入失敗' };
+            return body || { status: 'error', msg: '送修寫入失敗' };
+          },
+          updateSendRepairStatus: async (id, data) => {
+            const res = await fetch(`${API_BASE_URL}/send-repairs/${encodeURIComponent(id)}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
+            const body = await res.json().catch(() => null);
+            if (!res.ok) return { status: 'error', msg: (body && (body.msg || body.message)) || '狀態更新失敗' };
+            return body || { status: 'error', msg: '狀態更新失敗' };
           },
           repairBackfill: async () => {
             const res = await fetch(`${API_BASE_URL}/admin/repair-backfill`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
@@ -1068,7 +1098,7 @@
             });
         }
         let User = { name: '', isAdmin: false };
-        let UI = { tab: 'phone', sub: '', rsMode: 'inventory', rsCat: 'all', multiSelect: false, multiSelectAnchorId: null, selectedPhones: new Set(), selectedAcc: new Set(), selectedPendingOrders: new Set(), selectedSalaryRows: new Set(), pendingOrderMeta: {}, pendingOrdersByCustomer: {}, allPendingOrderIds: [], pendingTab: 'unpaid', statsCollapsed: { report: true, history: true }, categoryOrder: null, favAccessoryIds: null, phoneAccKitMap: null, booksRepairVendors: ['台灣料商'], booksTransferVendors: [], kitMapEdit: -1, favSubCat: '', posPrefsLoaded: false, booksMode: 'month', lastBooksReport: null, lastFundData: null, booksContinuous: false, booksLooping: false, lastBooksEntryYmd: null, lastBooksVendor: '', lastBooksFoodNote: '飲料', booksSessionCount: 0, amendTarget: null, salaryTab: 'unpaid', salaryPaidRows: [], peerTransferMode: false, costMemoMonth: 0 };
+        let UI = { tab: 'phone', sub: '', rsMode: 'inventory', rsCat: 'all', multiSelect: false, multiSelectAnchorId: null, selectedPhones: new Set(), selectedAcc: new Set(), selectedPendingOrders: new Set(), selectedSalaryRows: new Set(), pendingOrderMeta: {}, pendingOrdersByCustomer: {}, allPendingOrderIds: [], pendingTab: 'unpaid', statsCollapsed: { report: true, history: true }, categoryOrder: null, favAccessoryIds: null, phoneAccKitMap: null, booksRepairVendors: ['台灣料商'], booksTransferVendors: [], kitMapEdit: -1, favSubCat: '', posPrefsLoaded: false, booksMode: 'month', lastBooksReport: null, lastFundData: null, booksContinuous: false, booksLooping: false, lastBooksEntryYmd: null, lastBooksVendor: '', lastBooksFoodNote: '飲料', booksSessionCount: 0, amendTarget: null, salaryTab: 'unpaid', salaryPaidRows: [], peerTransferMode: false, costMemoMonth: 0, hidePosCost: localStorage.getItem('pos_hide_cost') === '1', sendRepairStatus: '' };
         let cartFooterTranslateY = 0;
         const CART_FOOTER_DRAG_MAX_UP = 360;
         const CART_FOOTER_DRAG_MAX_DOWN = 0;
@@ -1107,6 +1137,7 @@
             if (loginVer) loginVer.textContent = 'POS';
             const settingVer = document.getElementById('setting-version');
             if (settingVer) settingVer.textContent = POS_VERSION + ' Stable';
+            applyPosCostEye();
             initCartFooterDrag();
             applyStatsPanelState('report');
             applyStatsPanelState('history');
@@ -1380,6 +1411,7 @@
                 if (fr) fr.classList.add('translate-y-24');
             }
             if (v === 'restock') setRestockMode('inventory');
+            if (v === 'sendrepair') loadSendRepairs();
             if (v === 'setting') switchSettingTab(UI.settingTab || 'company');
         }
 
@@ -1725,7 +1757,7 @@
                     const reserved = stockStatus === '客訂中';
                     let specs = '';
                     if (i.imei) specs += `<span class="spec-tag">序 ${salaryEsc(i.imei)}</span>`;
-                    specs += `<span class="spec-tag">成本 $${(Number(i.cost) || 0).toLocaleString()}</span>`;
+                    specs += `<span class="spec-tag pos-cost">成本 $${(Number(i.cost) || 0).toLocaleString()}</span>`;
                     if (i.stockType === '寄賣' && i.owner) specs += `<span class="spec-tag">件主 ${salaryEsc(i.owner)}</span>`;
                     grid.innerHTML += `<div onclick="triggerAddToCart('${salaryEsc(sid)}', event)" class="phone-row${selected ? ' is-selected' : ''}${inCart ? ' in-cart' : ''}${reserved ? ' is-reserved' : ''}" id="card-${salaryEsc(sid)}" data-id="${salaryEsc(sid)}">
                         <div class="phone-row-check"><i class="fa-solid fa-circle-check"></i></div>
@@ -1746,8 +1778,8 @@
                     if (i.battery) specs += `<span class="spec-tag"><i class="fa-solid fa-battery-half mr-1"></i>${i.battery}%</span>`;
                     if (i.ios) specs += `<span class="spec-tag">iOS ${i.ios}</span>`;
                     const soldCost = soldCostOf(i);
-                    specs += `<span class="spec-tag">成本 $${soldCost.toLocaleString()}</span>`;
-                    if (Number.isFinite(Number(i.purchaseCost)) && Number(i.purchaseCost) !== soldCost) specs += `<span class="spec-tag">收購 $${Number(i.purchaseCost).toLocaleString()}</span>`;
+                    specs += `<span class="spec-tag pos-cost">成本 $${soldCost.toLocaleString()}</span>`;
+                    if (Number.isFinite(Number(i.purchaseCost)) && Number(i.purchaseCost) !== soldCost) specs += `<span class="spec-tag pos-cost">收購 $${Number(i.purchaseCost).toLocaleString()}</span>`;
                     grid.innerHTML += `<div onclick="triggerAddToCart('${sid}', event)" class="phone-row${selected ? ' is-selected' : ''}${inCart ? ' in-cart' : ''}" id="card-${sid}" data-id="${sid}">
                         <div class="phone-row-check"><i class="fa-solid fa-circle-check"></i></div>
                         <div class="phone-row-main">
@@ -1907,13 +1939,13 @@
             const isConsign = i.stockType === '寄賣';
             const owner = String(i.owner || '').trim() || '件主';
             const consignHtml = isConsign ? `
-                <div class="text-left text-sm text-slate-300 px-2">件主：<b>${salaryEsc(owner)}</b>　件主成本：<b class="text-yellow-400">$${base.toLocaleString()}</b></div>
+                <div class="text-left text-sm text-slate-300 px-2">件主：<b>${salaryEsc(owner)}</b>　<span class="pos-cost">件主成本：<b class="text-yellow-400">$${base.toLocaleString()}</b></span></div>
                 <div class="flex justify-center gap-4 mt-2 text-sm">
                     <label><input type="radio" name="ns-mode" value="count" checked> 記利潤</label>
                     <label><input type="radio" name="ns-mode" value="nocount"> 不記（備查）</label>
                 </div>
-                <input id="ns-cost" type="number" class="swal2-input" placeholder="我的成本" value="${base}">` : `
-                <div class="text-left text-sm text-slate-300 px-2">成本：<b class="text-yellow-400">$${base.toLocaleString()}</b></div>`;
+                <div class="pos-cost"><input id="ns-cost" type="number" class="swal2-input" placeholder="我的成本" value="${base}"></div>` : `
+                <div class="text-left text-sm text-slate-300 px-2 pos-cost">成本：<b class="text-yellow-400">$${base.toLocaleString()}</b></div>`;
             const { value } = await withPreservedItemGridScroll((swalOpts) => Swal.fire({
                 title: i.name,
                 html: `${consignHtml}<input id="ns-price" type="number" class="swal2-input" placeholder="售價"><div id="ns-preview" class="text-left text-xs text-slate-400 px-2 mt-2 whitespace-pre-line"></div>`,
@@ -1989,7 +2021,7 @@
             if (i.type === 'phone') {
                 const { value } = await withPreservedItemGridScroll((swalOpts) => Swal.fire({
                     title: i.name,
-                    html: `<input id="sw-p" type="number" class="swal2-input" placeholder="單價" value="${defPrice}"><div class="flex items-center justify-center mt-2"><button type="button" id="sw-cost-btn" class="px-3 py-2 rounded bg-emerald-900/50 text-emerald-400 border border-emerald-700 text-sm">本</button></div>`,
+                    html: `<input id="sw-p" type="number" class="swal2-input" placeholder="單價" value="${defPrice}"><div class="flex items-center justify-center mt-2"><button type="button" id="sw-cost-btn" class="pos-cost px-3 py-2 rounded bg-emerald-900/50 text-emerald-400 border border-emerald-700 text-sm">本</button></div>`,
                     background: '#26221e', color: 'white',
                     ...swalOpts,
                     didOpen: () => {
@@ -2007,7 +2039,7 @@
             } else if (i.type === 'accessory' || i.price === 0) {
                 const { value } = await withPreservedItemGridScroll((swalOpts) => Swal.fire({
                     title: i.name,
-                    html: `<input id="sw-p" type="number" class="swal2-input" placeholder="單價" value="${defPrice}"><div class="flex items-center justify-center gap-2 mt-2"><button type="button" id="sw-gift-btn" class="px-3 py-2 rounded bg-red-900/50 text-red-400 border border-red-700 text-sm">贈</button><button type="button" id="sw-cost-btn" class="px-3 py-2 rounded bg-emerald-900/50 text-emerald-400 border border-emerald-700 text-sm">本</button><div style="display:flex;align-items:center;justify-content:center;gap:12px"><button type="button" onclick="var el=document.getElementById('sw-q');el.value=Math.max(1,parseInt(el.value||1)-1)" style="width:52px;height:52px;font-size:26px;border-radius:12px;background:#3d3731;color:white;border:none;cursor:pointer">-</button><input id="sw-q" type="number" value="1" min="1" style="width:72px;height:52px;font-size:22px;text-align:center;background:#26221e;color:white;border:2px solid #4a433c;border-radius:12px;outline:none"><button type="button" onclick="var el=document.getElementById('sw-q');el.value=parseInt(el.value||1)+1" style="width:52px;height:52px;font-size:26px;border-radius:12px;background:#3d3731;color:white;border:none;cursor:pointer">+</button></div>`,
+                    html: `<input id="sw-p" type="number" class="swal2-input" placeholder="單價" value="${defPrice}"><div class="flex items-center justify-center gap-2 mt-2"><button type="button" id="sw-gift-btn" class="px-3 py-2 rounded bg-red-900/50 text-red-400 border border-red-700 text-sm">贈</button><button type="button" id="sw-cost-btn" class="pos-cost px-3 py-2 rounded bg-emerald-900/50 text-emerald-400 border border-emerald-700 text-sm">本</button><div style="display:flex;align-items:center;justify-content:center;gap:12px"><button type="button" onclick="var el=document.getElementById('sw-q');el.value=Math.max(1,parseInt(el.value||1)-1)" style="width:52px;height:52px;font-size:26px;border-radius:12px;background:#3d3731;color:white;border:none;cursor:pointer">-</button><input id="sw-q" type="number" value="1" min="1" style="width:72px;height:52px;font-size:22px;text-align:center;background:#26221e;color:white;border:2px solid #4a433c;border-radius:12px;outline:none"><button type="button" onclick="var el=document.getElementById('sw-q');el.value=parseInt(el.value||1)+1" style="width:52px;height:52px;font-size:26px;border-radius:12px;background:#3d3731;color:white;border:none;cursor:pointer">+</button></div>`,
                     background: '#26221e', color: 'white',
                     ...swalOpts,
                     didOpen: () => {
@@ -7068,6 +7100,7 @@
             document.getElementById('item-grid').innerHTML = `
                 <div onclick="modalRepair()" class="glass p-6 rounded-xl border-l-4 border-yellow-500 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-screwdriver-wrench text-4xl text-yellow-500"></i><span class="font-bold">維修登記</span></div>
                 <div onclick="modalDefect()" class="glass p-6 rounded-xl border-l-4 border-rose-500 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-triangle-exclamation text-4xl text-rose-400"></i><span class="font-bold">瑕疵</span><span class="text-[11px] text-slate-400">扣自己的料，成本進虧損</span></div>
+                <div onclick="modalSendRepair()" class="glass p-6 rounded-xl border-l-4 border-orange-500 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-truck-ramp-box text-4xl text-orange-400"></i><span class="font-bold">瑕疵送修</span><span class="text-[11px] text-slate-400">只追蹤送修，不扣庫存、不結帳</span></div>
                 <div onclick="modalPeerRepair()" class="glass p-6 rounded-xl border-l-4 border-cyan-500 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-clipboard-list text-4xl text-cyan-400"></i><span class="font-bold">同事維修紀錄</span><span class="text-[11px] text-slate-400">只存紀錄，不算毛利</span></div>
                 <div onclick="modalWrap()" class="glass p-6 rounded-xl border-l-4 border-purple-500 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-4xl text-purple-500"></i><span class="font-bold">包膜服務</span></div>
                 <div onclick="modalNewPhone()" class="glass p-6 rounded-xl border-l-4 border-green-500 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-mobile-screen text-4xl text-green-500"></i><span class="font-bold">新機</span></div>
@@ -7076,7 +7109,7 @@
                 <div onclick="modalShipping()" class="glass p-6 rounded-xl border-l-4 border-slate-400 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-truck text-4xl text-slate-400"></i><span class="font-bold">運費</span></div>
                 <div onclick="modalSoftware()" class="glass p-6 rounded-xl border-l-4 border-indigo-500 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-mobile-screen-button text-4xl text-indigo-400"></i><span class="font-bold">軟體</span></div>`;
         }
-        async function addToCart(id) { const i = DB.inv.find(x => x.id == id); if(!i) return; let p = i.price, q = 1; let defPrice = i.defaultPrice > 0 ? i.defaultPrice : (i.price > 0 ? i.price : ''); if (i.type === 'accessory' || i.price === 0) { let isGift = false; const html = `<input id="sw-p" type="number" class="swal2-input" placeholder="單價" value="${defPrice}"><div class="flex items-center justify-center gap-2 mt-2"><button type="button" id="sw-gift-btn" class="px-3 py-2 rounded bg-red-900/50 text-red-400 border border-red-700 text-sm">贈</button><button type="button" id="sw-cost-btn" class="px-3 py-2 rounded bg-emerald-900/50 text-emerald-400 border border-emerald-700 text-sm">本</button><div style="display:flex;align-items:center;justify-content:center;gap:12px"><button type="button" onclick="var el=document.getElementById('sw-q');el.value=Math.max(1,parseInt(el.value||1)-1)" style="width:52px;height:52px;font-size:26px;border-radius:12px;background:#3d3731;color:white;border:none;cursor:pointer">-</button><input id="sw-q" type="number" value="1" min="1" style="width:72px;height:52px;font-size:22px;text-align:center;background:#26221e;color:white;border:2px solid #4a433c;border-radius:12px;outline:none"><button type="button" onclick="var el=document.getElementById('sw-q');el.value=parseInt(el.value||1)+1" style="width:52px;height:52px;font-size:26px;border-radius:12px;background:#3d3731;color:white;border:none;cursor:pointer">+</button></div></div>`; const { value } = await Swal.fire({ title: i.name, html, background: '#26221e', color: 'white', didOpen: () => { document.getElementById('sw-gift-btn').onclick = () => { isGift = true; Swal.clickConfirm(); }; const costBtn = document.getElementById('sw-cost-btn'); if (costBtn) costBtn.onclick = () => { const el = document.getElementById('sw-p'); if (el) { el.value = String(Number(i.cost) || 0); el.focus(); } }; }, preConfirm: () => isGift ? (function(){var _gq=parseInt(String(document.getElementById('sw-q').value||'1'),10); if(isNaN(_gq)||_gq<1)_gq=1; return [0,_gq,true];})() : [document.getElementById('sw-p').value, document.getElementById('sw-q').value, false] }); if(value===undefined) return; if(value[2]) { var _gq3=parseInt(String(value[1]),10); if(isNaN(_gq3)||_gq3<1)_gq3=1; Cart.push({ ...i, name: i.name + ' (贈)', price: 0, quantity: _gq3, itemId: i.id, originalPrice: defPrice||0, isGift: true }); } else { p = parseInt(value[0]); q = parseInt(value[1]); Cart.push({ ...i, price: p, quantity: q, itemId: i.id, originalPrice: p, isGift: false }); } } else { Cart.push({ ...i, price: p, quantity: q, itemId: i.id, originalPrice: p, isGift: false }); } renderCart(); }
+        async function addToCart(id) { const i = DB.inv.find(x => x.id == id); if(!i) return; let p = i.price, q = 1; let defPrice = i.defaultPrice > 0 ? i.defaultPrice : (i.price > 0 ? i.price : ''); if (i.type === 'accessory' || i.price === 0) { let isGift = false; const html = `<input id="sw-p" type="number" class="swal2-input" placeholder="單價" value="${defPrice}"><div class="flex items-center justify-center gap-2 mt-2"><button type="button" id="sw-gift-btn" class="px-3 py-2 rounded bg-red-900/50 text-red-400 border border-red-700 text-sm">贈</button><button type="button" id="sw-cost-btn" class="pos-cost px-3 py-2 rounded bg-emerald-900/50 text-emerald-400 border border-emerald-700 text-sm">本</button><div style="display:flex;align-items:center;justify-content:center;gap:12px"><button type="button" onclick="var el=document.getElementById('sw-q');el.value=Math.max(1,parseInt(el.value||1)-1)" style="width:52px;height:52px;font-size:26px;border-radius:12px;background:#3d3731;color:white;border:none;cursor:pointer">-</button><input id="sw-q" type="number" value="1" min="1" style="width:72px;height:52px;font-size:22px;text-align:center;background:#26221e;color:white;border:2px solid #4a433c;border-radius:12px;outline:none"><button type="button" onclick="var el=document.getElementById('sw-q');el.value=parseInt(el.value||1)+1" style="width:52px;height:52px;font-size:26px;border-radius:12px;background:#3d3731;color:white;border:none;cursor:pointer">+</button></div></div>`; const { value } = await Swal.fire({ title: i.name, html, background: '#26221e', color: 'white', didOpen: () => { document.getElementById('sw-gift-btn').onclick = () => { isGift = true; Swal.clickConfirm(); }; const costBtn = document.getElementById('sw-cost-btn'); if (costBtn) costBtn.onclick = () => { const el = document.getElementById('sw-p'); if (el) { el.value = String(Number(i.cost) || 0); el.focus(); } }; }, preConfirm: () => isGift ? (function(){var _gq=parseInt(String(document.getElementById('sw-q').value||'1'),10); if(isNaN(_gq)||_gq<1)_gq=1; return [0,_gq,true];})() : [document.getElementById('sw-p').value, document.getElementById('sw-q').value, false] }); if(value===undefined) return; if(value[2]) { var _gq3=parseInt(String(value[1]),10); if(isNaN(_gq3)||_gq3<1)_gq3=1; Cart.push({ ...i, name: i.name + ' (贈)', price: 0, quantity: _gq3, itemId: i.id, originalPrice: defPrice||0, isGift: true }); } else { p = parseInt(value[0]); q = parseInt(value[1]); Cart.push({ ...i, price: p, quantity: q, itemId: i.id, originalPrice: p, isGift: false }); } } else { Cart.push({ ...i, price: p, quantity: q, itemId: i.id, originalPrice: p, isGift: false }); } renderCart(); }
         function refreshPhoneInCart() {
             const ids = new Set(Cart.map(c => String(c.itemId)));
             document.querySelectorAll('.phone-row').forEach(el => el.classList.toggle('in-cart', ids.has(String(el.dataset.id || ''))));
@@ -7757,7 +7790,7 @@
             const custReadonly = !!(UI.amendTarget && UI.amendTarget.customer);
             const BATTERY_CATS = ['已加工成品電池', '成品大容量電池', '原廠拆機電池0循環'];
             const batteries = (DB.inv || []).filter(i => i.type === 'accessory' && i.category && BATTERY_CATS.includes(i.category) && Number(i.stock) > 0);
-            const batOpts = batteries.map(b => `<option value="b${b.id}">${booksEscape((b.category || '電池') + ' - ' + b.name)}（庫 ${b.stock}／本 ${Number(b.cost)||0}）</option>`).join('');
+            const batOpts = batteries.map(b => `<option value="b${b.id}">${booksEscape((b.category || '電池') + ' - ' + b.name)}（庫 ${b.stock}${UI.hidePosCost ? '' : '／本 ' + (Number(b.cost)||0)}）</option>`).join('');
             const html = `
                 <input id="p1" class="swal2-input" placeholder="同行名稱" value="${(keepDealer||'').replace(/"/g,'&quot;')}">
                 <input id="p2" class="swal2-input" type="number" placeholder="成本">
@@ -7835,6 +7868,9 @@
                     cost: phoneCost + repairCost,
                     price: phoneSale + repairSale,
                     imei: v[2],
+                    model: v[5] || '',
+                    capacity: v[6] || '',
+                    color: v[7] || '',
                     customer: cust,
                     quantity: 1,
                     itemId: 'PP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9),
@@ -8060,7 +8096,7 @@
                 const id = booksEscape(String(i.id));
                 return `<label class="flex items-center gap-2 px-2 py-1.5 border-b border-slate-800 text-left">
                     <input type="checkbox" class="df-part accent-rose-500" data-id="${id}" data-cost="${Number(i.cost) || 0}" data-cat="${booksEscape(i.category)}">
-                    <span class="flex-1 min-w-0 text-xs text-slate-200 truncate">${booksEscape(i.category)} ${booksEscape(i.name)} <span class="text-slate-500">庫存 ${i.stock}　成本 ${Number(i.cost) || 0}</span></span>
+                    <span class="flex-1 min-w-0 text-xs text-slate-200 truncate">${booksEscape(i.category)} ${booksEscape(i.name)} <span class="text-slate-500">庫存 ${i.stock}　<span class="pos-cost">成本 ${Number(i.cost) || 0}</span></span></span>
                     <input type="number" min="1" value="1" class="df-qty w-14 bg-slate-900 border border-slate-700 rounded px-1 py-1 text-xs text-white" data-id="${id}">
                 </label>`;
             }).join('') + (all.length > shown.length ? `<div class="text-[11px] text-slate-500 px-2 py-1">還有 ${all.length - shown.length} 筆，請再縮小搜尋</div>` : '');
@@ -8086,6 +8122,134 @@
                     const box = document.getElementById('df-rework');
                     if (box) box.checked = false;
                 }
+            }
+        }
+        function applyPosCostEye() {
+            document.body.classList.toggle('pos-hide-cost', !!UI.hidePosCost);
+            const icon = document.getElementById('cost-eye-icon');
+            const label = document.getElementById('cost-eye-label');
+            if (icon) icon.className = 'fa-solid ' + (UI.hidePosCost ? 'fa-eye-slash' : 'fa-eye') + ' w-5 text-center text-lg shrink-0';
+            if (label) label.textContent = UI.hidePosCost ? '成本已藏' : '成本';
+        }
+        function togglePosCost() {
+            UI.hidePosCost = !UI.hidePosCost;
+            try { localStorage.setItem('pos_hide_cost', UI.hidePosCost ? '1' : '0'); } catch (e) {}
+            applyPosCostEye();
+        }
+        function sendRepairStamp(value) {
+            if (!value) return '';
+            const date = new Date(value);
+            if (isNaN(date.getTime())) return String(value);
+            const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+            const map = {};
+            parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+            if (map.hour === '24') map.hour = '00';
+            return `${map.year}/${map.month}/${map.day} ${map.hour}:${map.minute}`;
+        }
+        async function loadSendRepairs() {
+            const box = document.getElementById('send-repair-list');
+            const filters = document.getElementById('send-repair-filters');
+            if (!box || !filters) return;
+            const statuses = ['', '送修中', '已回件客人未取', '已結案'];
+            filters.innerHTML = statuses.map(status => {
+                const label = status || '全部';
+                const active = (UI.sendRepairStatus || '') === status;
+                return `<button type="button" class="pill-btn ${active ? 'active' : ''}" onclick="UI.sendRepairStatus='${status}';loadSendRepairs()">${label}</button>`;
+            }).join('');
+            box.innerHTML = '<div class="text-slate-500 text-sm">載入中</div>';
+            try {
+                const res = await API.listSendRepairs(UI.sendRepairStatus || '');
+                if (!res || res.status !== 'success') {
+                    box.innerHTML = `<div class="text-red-400 text-sm">${booksEscape((res && res.msg) || '讀取失敗')}</div>`;
+                    return;
+                }
+                const records = res.records || [];
+                if (!records.length) {
+                    box.innerHTML = '<div class="text-slate-500 text-sm">這個分類沒有送修</div>';
+                    return;
+                }
+                box.innerHTML = records.map(row => {
+                    const closed = row.status === '已結案'
+                        ? `<div class="text-[11px] text-slate-400 mt-1">結案 ${booksEscape(sendRepairStamp(row.closedAt))}${row.closeNote ? '　' + booksEscape(row.closeNote) : ''}</div>`
+                        : '';
+                    const options = ['送修中', '已回件客人未取', '已結案'].map(status => `<option value="${status}" ${status === row.status ? 'selected' : ''}>${status}</option>`).join('');
+                    return `<div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs text-slate-400">${booksEscape(String(row.recordDate || '').replace(/-/g, '/'))}</div>
+                                <div class="font-bold text-white">${booksEscape(row.customerName || '-')}</div>
+                                <div class="text-sm text-slate-200">${booksEscape(row.productName || '-')}</div>
+                                <div class="text-xs text-slate-400 mt-1">${booksEscape(row.description || '')}</div>
+                                ${closed}
+                            </div>
+                            <select class="bg-slate-800 border border-slate-700 rounded-lg text-xs text-white px-2 py-1" onchange="changeSendRepairStatus('${booksEscape(row.id)}', this.value, '${booksEscape(row.status)}')">${options}</select>
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                box.innerHTML = `<div class="text-red-400 text-sm">${booksEscape(e.message || '讀取失敗')}</div>`;
+            }
+        }
+        async function changeSendRepairStatus(id, status, previous) {
+            if (status === previous) return;
+            let closeNote = '';
+            if (status === '已結案') {
+                const ask = await Swal.fire({
+                    title: '結案',
+                    input: 'textarea',
+                    inputPlaceholder: '怎麼處理（可空白）',
+                    showCancelButton: true,
+                    confirmButtonText: '結案',
+                    cancelButtonText: '取消',
+                    background: '#26221e',
+                    color: 'white'
+                });
+                if (!ask.isConfirmed) { loadSendRepairs(); return; }
+                closeNote = String(ask.value || '').trim();
+            }
+            const res = await API.updateSendRepairStatus(id, { status, closeNote });
+            if (!res || res.status !== 'success') {
+                Swal.fire({ icon: 'error', title: '狀態沒更新', text: (res && res.msg) || '', background: '#26221e', color: 'white' });
+            }
+            loadSendRepairs();
+        }
+        async function modalSendRepair() {
+            const today = ymdTaipei(new Date());
+            const { value } = await Swal.fire({
+                title: '瑕疵送修',
+                html: `<div class="text-left text-xs text-slate-400 mb-2">只建立送修追蹤，不進購物車、不扣庫存。</div>
+                    <input id="sr-date" type="date" class="swal2-input" value="${today}">
+                    <input id="sr-customer" class="swal2-input" placeholder="客戶名稱">
+                    <input id="sr-product" class="swal2-input" placeholder="送修產品">
+                    <textarea id="sr-desc" class="swal2-textarea" placeholder="描述" rows="3"></textarea>`,
+                background: '#26221e',
+                color: 'white',
+                showCancelButton: true,
+                confirmButtonText: '建立',
+                cancelButtonText: '取消',
+                preConfirm: () => {
+                    const recordDate = String((document.getElementById('sr-date') || {}).value || '').trim();
+                    const customerName = String((document.getElementById('sr-customer') || {}).value || '').trim();
+                    const productName = String((document.getElementById('sr-product') || {}).value || '').trim();
+                    const description = String((document.getElementById('sr-desc') || {}).value || '').trim();
+                    if (!recordDate) { Swal.showValidationMessage('請填日期'); return false; }
+                    if (!customerName) { Swal.showValidationMessage('請填客戶名稱'); return false; }
+                    if (!productName) { Swal.showValidationMessage('請填送修產品'); return false; }
+                    return { recordDate, customerName, productName, description, operator: (User && User.name) || '' };
+                }
+            });
+            if (!value) return;
+            try {
+                const res = await API.createSendRepair(value);
+                if (!res || res.status !== 'success') {
+                    Swal.fire({ icon: 'error', title: '沒有建立', text: (res && res.msg) || '', background: '#26221e', color: 'white' });
+                    return;
+                }
+                Swal.fire({ icon: 'success', title: '已建立送修', toast: true, position: 'top', timer: 1600, showConfirmButton: false, background: '#26221e', color: 'white' });
+                UI.sendRepairStatus = '送修中';
+                switchView('sendrepair');
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: '沒有建立', text: e.message || '', background: '#26221e', color: 'white' });
             }
         }
         async function modalDefect() {
@@ -8245,7 +8409,7 @@
             if (!(price > 0)) {
                 const r = await Swal.fire({
                     title: `${booksEscape(p.name)} 售價`,
-                    html: `<div class="text-xs text-slate-400 mb-2">成本 ${p.cost}（單張）</div>
+                    html: `<div class="text-xs text-slate-400 mb-2 pos-cost">成本 ${p.cost}（單張）</div>
                         <input id="esp-price" type="number" min="1" class="swal2-input !mt-0" placeholder="單張售價">
                         <div class="flex items-center justify-center gap-2 mt-3 text-sm">數量 <input id="esp-qty" type="number" min="1" value="${Math.max(1, parseInt(qty, 10) || 1)}" class="swal2-input !m-0 !w-24 text-center"></div>
                         <div id="esp-sum" class="text-xs text-slate-400 mt-2"></div>`,
@@ -8282,7 +8446,7 @@
         }
         async function modalESIM() {
             const list = await loadEsimPresets();
-            const btns = list.map((p, i) => `<button type="button" onclick="pickEsimPreset(${i})" class="px-3 py-2 rounded-lg bg-cyan-900/60 border border-cyan-600 text-white text-sm text-left"><div class="font-bold">${booksEscape(p.name)} ${p.price > 0 ? p.price : '<span class="text-[11px] text-slate-400">售價現打</span>'}</div><div class="text-[11px] text-slate-400">成本 ${p.cost}</div></button>`).join('');
+            const btns = list.map((p, i) => `<button type="button" onclick="pickEsimPreset(${i})" class="px-3 py-2 rounded-lg bg-cyan-900/60 border border-cyan-600 text-white text-sm text-left"><div class="font-bold">${booksEscape(p.name)} ${p.price > 0 ? p.price : '<span class="text-[11px] text-slate-400">售價現打</span>'}</div><div class="text-[11px] text-slate-400 pos-cost">成本 ${p.cost}</div></button>`).join('');
             const r = await Swal.fire({
                 title: 'eSIM',
                 html: `<div class="flex items-center justify-center gap-2 mb-3 text-sm">數量 <input id="es-qty" type="number" min="1" value="1" class="swal2-input !m-0 !w-20 text-center"></div>
@@ -8715,6 +8879,9 @@
                     cost:Number(v[1])||0,
                     price:Number(v[3])||0,
                     imei:v[2]||'',
+                    model:v[5]||'',
+                    capacity:v[6]||'',
+                    color:v[7]||'',
                     customer:v[4]||'',
                     quantity:1,
                     itemId:'SP-'+Date.now()+'-'+Math.random().toString(36).slice(2,9)
@@ -8940,7 +9107,7 @@
             const rowHtml = (p, idx, prefix) => {
                 const base = Number(p.cost) || 0;
                 return `<div class="flex items-center gap-2 py-1.5 border-b border-slate-700 text-left">
-                    <div class="flex-1 min-w-0 text-sm text-slate-300 truncate">${booksEscape(p.name)} <span class="text-slate-500 text-xs">#${booksEscape(p.stock_id)}</span> <span class="text-slate-500 text-[10px]">本 ${base.toLocaleString()}</span></div>
+                    <div class="flex-1 min-w-0 text-sm text-slate-300 truncate">${booksEscape(p.name)} <span class="text-slate-500 text-xs">#${booksEscape(p.stock_id)}</span> <span class="text-slate-500 text-[10px] pos-cost">本 ${base.toLocaleString()}</span></div>
                     ${prefix === 'c' ? `<input id="multi-new-cost-${idx}" type="number" class="swal2-input !my-0 !w-20 !text-sm" value="${base}">` : ''}
                     <input id="multi-new-${prefix}-${idx}" type="number" class="swal2-input !my-0 !w-24 !text-sm" placeholder="售價">
                 </div>`;
@@ -9214,7 +9381,7 @@
             }).filter(Boolean);
             if (!rows.length) return;
             const rowsHTML = rows.map((r, idx) => {
-                const costHint = r.cost > 0 ? `<span class="text-slate-500 text-[10px] ml-1">本 ${Number(r.cost).toLocaleString()}</span>` : '';
+                const costHint = r.cost > 0 ? `<span class="text-slate-500 text-[10px] ml-1 pos-cost">本 ${Number(r.cost).toLocaleString()}</span>` : '';
                 const stockHint = (r.kind === 'inv' && r.item && Number(r.item.stock) > 0)
                     ? `<span class="text-slate-500 text-[10px] ml-1">庫 ${Number(r.item.stock)}</span>` : '';
                 return `<div class="flex items-center gap-2 py-1.5 border-b border-slate-700 text-left">
@@ -9365,7 +9532,7 @@
             const rowsHTML = phones.map((p, idx) => {
                 const def = (Number(p.price) > 0 ? p.price : (Number(p.defaultPrice) > 0 ? p.defaultPrice : ''));
                 const phoneSold = soldCostOf(p);
-                const costHint = phoneSold > 0 ? `<span class="text-slate-500 text-[10px] ml-1">本 ${phoneSold.toLocaleString()}</span>` : '';
+                const costHint = phoneSold > 0 ? `<span class="text-slate-500 text-[10px] ml-1 pos-cost">本 ${phoneSold.toLocaleString()}</span>` : '';
                 return `<div class="flex items-center gap-2 py-1.5 border-b border-slate-700 text-left">
                     <div class="flex-1 min-w-0 text-sm text-slate-300 truncate">${p.name} <span class="text-slate-500 text-xs">#${p.stock_id}</span>${costHint}</div>
                     <input id="multi-price-${idx}" type="number" class="swal2-input !my-0 !w-24 !text-sm" placeholder="售價" value="${def}">
