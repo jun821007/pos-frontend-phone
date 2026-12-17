@@ -207,6 +207,13 @@
         .cp-box { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; line-height: 1.2; }
         .cp-cost { font-size: 10px; color: #7a7168; }
         body.pos-hide-cost .pos-cost { display: none !important; }
+        #cost-eye-btn { width: 2.5rem; height: 2.5rem; color: #e7e5e4; background: rgba(231, 229, 228, 0.16); }
+        #cost-eye-btn.is-hiding { color: #a1a1aa; background: #3f3f46; }
+        .send-repair-row { display: grid; grid-template-columns: 1fr; gap: 0.25rem 0.75rem; align-items: center; }
+        .send-repair-note { grid-column: 1 / -1; }
+        @media (min-width: 768px) {
+            .send-repair-cols, .send-repair-row { grid-template-columns: 6.5rem 7.5rem minmax(0, 1fr) minmax(0, 1.3fr) 11rem; }
+        }
         .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem)); }
         /* 直屏時結帳區塊：蓋過底導覽、固定高度、清單可捲動、確認結帳固定可見 */
         #cart-panel.mobile-cart-open { height: 100dvh !important; max-height: 100dvh !important; display: flex !important; flex-direction: column !important; overflow: hidden; z-index: 60 !important; }
@@ -292,7 +299,6 @@
             <span class="text-xs font-bold tracking-wide text-slate-500 leading-tight">內部 POS</span>
         </div>
         <button type="button" id="d-nav-pos" onclick="switchView('pos')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-yellow-400 bg-slate-800 transition hover:opacity-95"><i class="fa-solid fa-cash-register w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">收銀</span></button>
-        <button type="button" id="d-nav-sendrepair" onclick="switchView('sendrepair')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-screwdriver-wrench w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">送修</span></button>
         <button type="button" id="d-nav-report" onclick="openReport()" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-file-invoice-dollar w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">今日</span></button>
         <button type="button" id="d-nav-history" onclick="openHistory()" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-chart-pie w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">歷史</span></button>
         <button type="button" id="d-nav-pending" onclick="openPending()" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-wallet w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">未結</span></button>
@@ -300,9 +306,10 @@
         <button type="button" id="d-nav-restockalert" onclick="openRestockAlert()" style="display:none" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-bell w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">補貨</span></button>
         <button type="button" id="d-nav-books" onclick="openBooks()" style="display:none" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-book w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">記帳</span></button>
         <button type="button" id="d-nav-salary" onclick="openSalary()" style="display:none" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-sack-dollar w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">薪資</span></button>
+        <button type="button" id="d-nav-sendrepair" onclick="switchView('sendrepair')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-screwdriver-wrench w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">送修</span></button>
         <button type="button" id="d-nav-setting" onclick="switchView('setting')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-yellow-400 transition"><i class="fa-solid fa-gear w-5 text-center text-lg shrink-0"></i><span class="nav-label text-sm font-semibold">設定</span></button>
         <div class="mt-auto pt-4 border-t border-slate-800/80">
-            <button type="button" id="cost-eye-btn" onclick="togglePosCost()" title="顯示或隱藏成本" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-yellow-400 hover:bg-slate-800 transition text-left mb-1"><i id="cost-eye-icon" class="fa-solid fa-eye w-5 text-center text-lg shrink-0"></i><span id="cost-eye-label" class="text-sm font-semibold">成本</span></button>
+            <button type="button" id="cost-eye-btn" onclick="togglePosCost()" title="顯示或隱藏成本" aria-label="顯示或隱藏成本" aria-pressed="false" class="mb-2 rounded-xl flex items-center justify-center"><i id="cost-eye-icon" class="fa-solid fa-eye text-lg"></i></button>
             <button type="button" onclick="softRefresh()" title="重新同步庫存與帳務" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-blue-400 hover:bg-slate-800 transition text-left"><i class="fa-solid fa-sync w-5 text-center text-lg shrink-0"></i><span class="text-sm font-semibold">同步</span></button>
         </div>
     </aside>
@@ -742,16 +749,23 @@
                 <button onclick="saveCategoryOrderAndClose()" class="w-full bg-green-600 hover:bg-green-500 text-white rounded-xl font-bold py-3 mt-4 shrink-0">儲存順序</button>
             </div>
         </div>
-    </main>
 
         <div id="view-sendrepair" class="hidden view-section flex-1 flex flex-col overflow-hidden p-4 pb-24 md:pb-4">
             <div class="flex items-center justify-between gap-3 mb-3 shrink-0">
                 <h2 class="text-xl font-bold text-white">送修</h2>
-                <button type="button" onclick="loadSendRepairs()" class="text-sm text-blue-400">重新整理</button>
+                <button type="button" onclick="loadSendRepairs()" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-sm">重新整理</button>
             </div>
-            <div id="send-repair-filters" class="flex gap-2 overflow-x-auto no-scrollbar mb-3 shrink-0"></div>
-            <div id="send-repair-list" class="flex-1 overflow-y-auto space-y-2 min-h-0"></div>
+            <div id="send-repair-filters" class="flex flex-wrap gap-2 mb-3 shrink-0"></div>
+            <div class="hidden md:grid send-repair-cols text-[11px] text-slate-500 px-3 pb-2 border-b border-slate-800 shrink-0">
+                <div>日期</div>
+                <div>客戶</div>
+                <div>送修產品</div>
+                <div>描述</div>
+                <div class="text-right">狀態</div>
+            </div>
+            <div id="send-repair-list" class="flex-1 overflow-y-auto min-h-0"></div>
         </div>
+    </main>
     <nav class="md:hidden fixed bottom-0 w-full h-16 bg-slate-950 border-t border-slate-800 flex z-50"><div onclick="switchView('pos')" id="m-nav-pos" class="mobile-nav-item active"><i class="fa-solid fa-cash-register"></i>收銀</div><div onclick="switchView('sendrepair')" id="m-nav-sendrepair" class="mobile-nav-item"><i class="fa-solid fa-screwdriver-wrench"></i>送修</div><div onclick="openReport()" id="m-nav-report" class="mobile-nav-item"><i class="fa-solid fa-file-invoice-dollar"></i>今日</div><div onclick="openPending()" id="m-nav-pending" class="mobile-nav-item"><i class="fa-solid fa-wallet"></i>未結</div><div onclick="openHistory()" id="m-nav-history" class="mobile-nav-item"><i class="fa-solid fa-chart-pie"></i>歷史</div><div onclick="switchView('restock')" id="m-nav-restock" class="mobile-nav-item"><i class="fa-solid fa-dolly"></i>進貨</div><div onclick="openRestockAlert()" id="m-nav-restockalert" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-bell"></i>補貨</div><div onclick="openBooks()" id="m-nav-books" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-book"></i>記帳</div><div onclick="openSalary()" id="m-nav-salary" class="mobile-nav-item" style="display:none"><i class="fa-solid fa-sack-dollar"></i>薪資</div><div onclick="switchView('setting')" id="m-nav-setting" class="mobile-nav-item"><i class="fa-solid fa-gear"></i>設定</div></nav>
 
     <script src="phone-kit.js"></script>
@@ -8126,10 +8140,14 @@
         }
         function applyPosCostEye() {
             document.body.classList.toggle('pos-hide-cost', !!UI.hidePosCost);
+            const btn = document.getElementById('cost-eye-btn');
             const icon = document.getElementById('cost-eye-icon');
-            const label = document.getElementById('cost-eye-label');
-            if (icon) icon.className = 'fa-solid ' + (UI.hidePosCost ? 'fa-eye-slash' : 'fa-eye') + ' w-5 text-center text-lg shrink-0';
-            if (label) label.textContent = UI.hidePosCost ? '成本已藏' : '成本';
+            if (btn) {
+                btn.classList.toggle('is-hiding', !!UI.hidePosCost);
+                btn.setAttribute('aria-pressed', UI.hidePosCost ? 'true' : 'false');
+                btn.title = UI.hidePosCost ? '顯示成本' : '隱藏成本';
+            }
+            if (icon) icon.className = 'fa-solid ' + (UI.hidePosCost ? 'fa-eye-slash' : 'fa-eye') + ' text-lg';
         }
         function togglePosCost() {
             UI.hidePosCost = !UI.hidePosCost;
@@ -8163,28 +8181,41 @@
                     box.innerHTML = `<div class="text-red-400 text-sm">${booksEscape((res && res.msg) || '讀取失敗')}</div>`;
                     return;
                 }
-                const records = res.records || [];
+                const order = { '送修中': 0, '已回件客人未取': 1, '已結案': 2 };
+                const records = (res.records || []).slice().sort((a, b) => {
+                    const sa = order[a.status] ?? 9;
+                    const sb = order[b.status] ?? 9;
+                    if (sa !== sb) return sa - sb;
+                    return String(b.recordDate || '').localeCompare(String(a.recordDate || ''));
+                });
                 if (!records.length) {
-                    box.innerHTML = '<div class="text-slate-500 text-sm">這個分類沒有送修</div>';
+                    box.innerHTML = '<div class="text-slate-500 text-sm text-center py-16">這個分類沒有送修</div>';
                     return;
                 }
-                box.innerHTML = records.map(row => {
+                const rowHtml = (row) => {
                     const closed = row.status === '已結案'
-                        ? `<div class="text-[11px] text-slate-400 mt-1">結案 ${booksEscape(sendRepairStamp(row.closedAt))}${row.closeNote ? '　' + booksEscape(row.closeNote) : ''}</div>`
+                        ? `<div class="send-repair-note text-[11px] text-slate-500">結案 ${booksEscape(sendRepairStamp(row.closedAt))}${row.closeNote ? '　' + booksEscape(row.closeNote) : ''}</div>`
                         : '';
                     const options = ['送修中', '已回件客人未取', '已結案'].map(status => `<option value="${status}" ${status === row.status ? 'selected' : ''}>${status}</option>`).join('');
-                    return `<div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="text-xs text-slate-400">${booksEscape(String(row.recordDate || '').replace(/-/g, '/'))}</div>
-                                <div class="font-bold text-white">${booksEscape(row.customerName || '-')}</div>
-                                <div class="text-sm text-slate-200">${booksEscape(row.productName || '-')}</div>
-                                <div class="text-xs text-slate-400 mt-1">${booksEscape(row.description || '')}</div>
-                                ${closed}
-                            </div>
-                            <select class="bg-slate-800 border border-slate-700 rounded-lg text-xs text-white px-2 py-1" onchange="changeSendRepairStatus('${booksEscape(row.id)}', this.value, '${booksEscape(row.status)}')">${options}</select>
-                        </div>
+                    const edge = row.status === '已結案' ? 'border-slate-600' : (row.status === '已回件客人未取' ? 'border-sky-700' : 'border-amber-600');
+                    return `<div class="send-repair-row px-3 py-2.5 border-b border-slate-800 border-l-2 ${edge}">
+                        <div class="text-xs text-slate-400">${booksEscape(String(row.recordDate || '').replace(/-/g, '/'))}</div>
+                        <div class="font-semibold text-white truncate">${booksEscape(row.customerName || '-')}</div>
+                        <div class="text-sm text-slate-200 truncate">${booksEscape(row.productName || '-')}</div>
+                        <div class="text-xs text-slate-400 truncate">${booksEscape(row.description || '—')}</div>
+                        <select class="w-full bg-slate-800 border border-slate-700 rounded-lg text-xs text-white px-2 py-1.5" onchange="changeSendRepairStatus('${booksEscape(row.id)}', this.value, '${booksEscape(row.status)}')">${options}</select>
+                        ${closed}
                     </div>`;
+                };
+                const grouped = !UI.sendRepairStatus;
+                if (!grouped) {
+                    box.innerHTML = records.map(rowHtml).join('');
+                    return;
+                }
+                box.innerHTML = ['送修中', '已回件客人未取', '已結案'].map(status => {
+                    const rows = records.filter(row => row.status === status);
+                    if (!rows.length) return '';
+                    return `<div class="px-3 pt-3 pb-1 text-xs font-bold text-slate-400">${status}<span class="ml-2 text-slate-600">${rows.length}</span></div>` + rows.map(rowHtml).join('');
                 }).join('');
             } catch (e) {
                 box.innerHTML = `<div class="text-red-400 text-sm">${booksEscape(e.message || '讀取失敗')}</div>`;
