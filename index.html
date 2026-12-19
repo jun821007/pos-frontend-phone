@@ -197,6 +197,10 @@
         .phone-row-spec { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 6px; }
         .phone-row.is-reserved { border-left-color: #fb923c; background: rgba(194, 65, 12, 0.16); }
         .phone-row.is-reserved.is-selected { background: rgba(232, 160, 74, 0.22); border-left-color: #fb923c; }
+        .phone-row.is-box-damage, .phone-row.is-box-damage.is-reserved, .phone-row.is-box-damage.in-cart, .phone-row.is-box-damage.is-selected, .phone-row.is-box-damage:active { background: rgba(176, 72, 72, 0.34); border-left-color: #e7a0a0; }
+        .phone-row.is-box-damage .phone-row-name, .phone-row.is-box-damage .phone-row-id { color: #f3ebe3; }
+        .spec-tag.box-damage-tag, .cart-box-damage-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; border: 1px solid #e7a0a0; color: #f6c7c2; font-size: 11px; font-weight: 700; }
+        .cart-box-damage { background: rgba(176, 72, 72, 0.38) !important; }
         .ns-status { margin-left: auto; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; flex-shrink: 0; background: #3d3731; color: #a89f94; }
         .ns-status.is-reserved { background: #c2410c; color: #fff7ed; }
         .acc-check { display: none; position: absolute; top: 8px; left: 8px; color: #7a7168; font-size: 18px; z-index: 2; }
@@ -1773,7 +1777,8 @@
                     if (i.imei) specs += `<span class="spec-tag">序 ${salaryEsc(i.imei)}</span>`;
                     specs += `<span class="spec-tag pos-cost">成本 $${(Number(i.cost) || 0).toLocaleString()}</span>`;
                     if (i.stockType === '寄賣' && i.owner) specs += `<span class="spec-tag">件主 ${salaryEsc(i.owner)}</span>`;
-                    grid.innerHTML += `<div onclick="triggerAddToCart('${salaryEsc(sid)}', event)" class="phone-row${selected ? ' is-selected' : ''}${inCart ? ' in-cart' : ''}${reserved ? ' is-reserved' : ''}" id="card-${salaryEsc(sid)}" data-id="${salaryEsc(sid)}">
+                    if (i.boxDamage) specs += `<span class="spec-tag box-damage-tag">盒損</span>`;
+                    grid.innerHTML += `<div onclick="triggerAddToCart('${salaryEsc(sid)}', event)" class="phone-row${selected ? ' is-selected' : ''}${inCart ? ' in-cart' : ''}${reserved ? ' is-reserved' : ''}${i.boxDamage ? ' is-box-damage' : ''}" id="card-${salaryEsc(sid)}" data-id="${salaryEsc(sid)}">
                         <div class="phone-row-check"><i class="fa-solid fa-circle-check"></i></div>
                         <div class="phone-row-main">
                             <div class="phone-row-top"><span class="phone-row-id">#${salaryEsc(i.stock_id)}</span><div class="phone-row-name">${salaryEsc(i.name)}</div><span class="ns-status${reserved ? ' is-reserved' : ''}">${salaryEsc(stockStatus)}</span></div>
@@ -2008,6 +2013,7 @@
                 cost, price: value.sale, imei: i.imei || '', quantity: 1,
                 itemId: sid, originalPrice: value.sale, isGift: false,
                 model: i.model || '', capacity: i.capacity || '', color: i.color || '',
+                boxDamage: !!i.boxDamage,
                 ...extra
             });
             renderCart();
@@ -7153,11 +7159,12 @@
                 if (isDeferredRepair) nameLine += ' <span class="text-amber-300 text-xs border border-amber-600 px-1 rounded">待取件</span>';
                 if (item.type === 'phone' || item.type === 'new_phone' || item.type === 'peer_phone') { 
                     if (item.stock_id) nameLine += ' <span class="text-slate-400 text-xs">#' + item.stock_id + '</span>'; 
-                } 
+                }
+                if (item.boxDamage) nameLine += ' <span class="cart-box-damage-tag">盒損</span>';
                 nameLine += ' <span class="text-yellow-500 text-xs">x' + item.quantity + '</span>'; 
                 const showGiftBtn = (item.type === 'accessory' || item.type === 'repair' || item.type === 'shipping' || item.type === 'direct_transfer') && !isDeferredRepair;
                 const priceLine = isDeferredRepair ? `<div class="text-xs text-amber-300">報價 $${item.price}（取件收款）</div>` : `<div class="text-xs text-slate-500">$${item.price}</div>`;
-                c.innerHTML += `<div class="bg-slate-800 p-2 rounded-lg flex justify-between items-center text-sm"><div class="flex-1"><div class="text-white font-bold">${nameLine}</div>${priceLine}</div><div class="flex items-center gap-2">${showGiftBtn ? `<button onclick="toggleGift(${idx})" class="text-xs border px-1 rounded ${g}">贈</button>` : ''}<button onclick="Cart.splice(${idx},1);renderCart()" class="text-slate-500 px-2"><i class="fa-solid fa-trash"></i></button></div></div>`; 
+                c.innerHTML += `<div class="${item.boxDamage ? 'cart-box-damage' : 'bg-slate-800'} p-2 rounded-lg flex justify-between items-center text-sm"><div class="flex-1"><div class="text-white font-bold">${nameLine}</div>${priceLine}</div><div class="flex items-center gap-2">${showGiftBtn ? `<button onclick="toggleGift(${idx})" class="text-xs border px-1 rounded ${g}">贈</button>` : ''}<button onclick="Cart.splice(${idx},1);renderCart()" class="text-slate-500 px-2"><i class="fa-solid fa-trash"></i></button></div></div>`; 
             }); 
             document.getElementById('cart-total').innerText = t.toLocaleString(); 
             document.getElementById('mob-total').innerText = '$' + t.toLocaleString(); 
@@ -9126,6 +9133,7 @@
                 cost, price: sale, imei: phone.imei || '', quantity: 1,
                 itemId: sid, originalPrice: sale, isGift: false,
                 model: phone.model || '', capacity: phone.capacity || '', color: phone.color || '',
+                boxDamage: !!phone.boxDamage,
                 ...extra
             });
             return true;
