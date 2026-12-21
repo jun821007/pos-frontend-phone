@@ -5022,7 +5022,14 @@
             if (subject === '維修料件') n = n.replace(/^\[維修料件\]\s*/i, '');
             if (subject === '配件進貨') n = n.replace(/^\[配件進貨\]\s*/i, '');
             if (subject === '調貨配件') n = n.replace(/^\[調貨配件\]\s*/i, '');
-            return n.trim();
+            return n.replace(/\s+x\d+$/i, '').trim();
+        }
+        function costMemoQty(item) {
+            const raw = String((item && (item.itemName || item.name)) || '');
+            const named = raw.match(/\s+x(\d+)\s*$/i);
+            if (named && Number(named[1]) > 0) return Number(named[1]);
+            const stored = Math.round(Number(item && item.quantity) || 0);
+            return stored > 0 ? stored : 1;
         }
         function costMemoSubjectsOf(subjectOrList) {
             if (Array.isArray(subjectOrList)) return subjectOrList.map(String).filter(Boolean);
@@ -5041,7 +5048,7 @@
                 if (subj !== subject) return;
                 const when = parseLedgerDate(i.time);
                 if (!when) return;
-                const qty = Math.max(1, Math.round(Number(i.quantity) || 1));
+                const qty = costMemoQty(i);
                 const total = Math.abs(Number(i.cost) || 0);
                 const unit = Math.round(total / qty);
                 out.push({
