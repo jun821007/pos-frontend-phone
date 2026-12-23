@@ -85,6 +85,8 @@
         .books-toolbar-top h2 { font-size: 1.125rem; font-weight: 700; letter-spacing: .18em; color: #fff; margin: 0; }
         .books-toolbar-actions, .books-toolbar-period, .books-toolbar-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
         .books-toolbar-actions button, .books-toolbar-period button { min-height: 36px; }
+        .books-hero-toggle { width: 100%; margin-bottom: 8px; padding: 8px 12px; border-radius: 10px; background: #141210; border: 1px solid #3d3731; color: #e8dfd4; font-size: 12px; display: flex; align-items: center; justify-content: space-between; }
+        .books-hero-panel.hidden { display: none; }
         .books-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
         .books-hero-card { background: #141210; border: 1px solid #3d3731; border-radius: 12px; padding: 10px 12px; }
         .books-hero-card span { display: block; font-size: 11px; color: #a89f94; margin-bottom: 4px; }
@@ -1116,7 +1118,7 @@
             });
         }
         let User = { name: '', isAdmin: false };
-        let UI = { tab: 'phone', sub: '', rsMode: 'inventory', rsCat: 'all', multiSelect: false, multiSelectAnchorId: null, selectedPhones: new Set(), selectedAcc: new Set(), selectedPendingOrders: new Set(), selectedSalaryRows: new Set(), pendingOrderMeta: {}, pendingOrdersByCustomer: {}, allPendingOrderIds: [], pendingTab: 'unpaid', statsCollapsed: { report: true, history: true }, categoryOrder: null, favAccessoryIds: null, phoneAccKitMap: null, booksRepairVendors: ['台灣料商'], booksTransferVendors: [], kitMapEdit: -1, favSubCat: '', posPrefsLoaded: false, booksMode: 'month', lastBooksReport: null, lastFundData: null, booksContinuous: false, booksLooping: false, lastBooksEntryYmd: null, lastBooksVendor: '', lastBooksFoodNote: '飲料', booksSessionCount: 0, amendTarget: null, salaryTab: 'unpaid', salaryPaidRows: [], peerTransferMode: false, costMemoMonth: 0, hidePosCost: localStorage.getItem('pos_hide_cost') === '1', sendRepairStatus: '' };
+        let UI = { tab: 'phone', sub: '', rsMode: 'inventory', rsCat: 'all', multiSelect: false, multiSelectAnchorId: null, selectedPhones: new Set(), selectedAcc: new Set(), selectedPendingOrders: new Set(), selectedSalaryRows: new Set(), pendingOrderMeta: {}, pendingOrdersByCustomer: {}, allPendingOrderIds: [], pendingTab: 'unpaid', statsCollapsed: { report: true, history: true }, booksHeroCollapsed: true, categoryOrder: null, favAccessoryIds: null, phoneAccKitMap: null, booksRepairVendors: ['台灣料商'], booksTransferVendors: [], kitMapEdit: -1, favSubCat: '', posPrefsLoaded: false, booksMode: 'month', lastBooksReport: null, lastFundData: null, booksContinuous: false, booksLooping: false, lastBooksEntryYmd: null, lastBooksVendor: '', lastBooksFoodNote: '飲料', booksSessionCount: 0, amendTarget: null, salaryTab: 'unpaid', salaryPaidRows: [], peerTransferMode: false, costMemoMonth: 0, hidePosCost: localStorage.getItem('pos_hide_cost') === '1', sendRepairStatus: '' };
         let cartFooterTranslateY = 0;
         const CART_FOOTER_DRAG_MAX_UP = 360;
         const CART_FOOTER_DRAG_MAX_DOWN = 0;
@@ -1450,6 +1452,23 @@
                 iconEl.classList.remove('fa-chevron-down');
                 iconEl.classList.add('fa-chevron-up');
             }
+        }
+        function booksHeroIsCollapsed() {
+            return !(UI && UI.booksHeroCollapsed === false);
+        }
+        function booksHeroBlock(heroHtml) {
+            const collapsed = booksHeroIsCollapsed();
+            return `<button type="button" class="books-hero-toggle" onclick="toggleBooksHero()"><span class="books-hero-toggle-text">${collapsed ? '展開利潤看板' : '收合利潤看板'}</span><i class="books-hero-toggle-icon fa-solid ${collapsed ? 'fa-chevron-down' : 'fa-chevron-up'}"></i></button><div class="books-hero-panel${collapsed ? ' hidden' : ''}">${heroHtml}</div>`;
+        }
+        function toggleBooksHero() {
+            UI.booksHeroCollapsed = !booksHeroIsCollapsed();
+            const collapsed = booksHeroIsCollapsed();
+            document.querySelectorAll('.books-hero-panel').forEach((panel) => panel.classList.toggle('hidden', collapsed));
+            document.querySelectorAll('.books-hero-toggle-text').forEach((el) => { el.innerText = collapsed ? '展開利潤看板' : '收合利潤看板'; });
+            document.querySelectorAll('.books-hero-toggle-icon').forEach((icon) => {
+                icon.classList.toggle('fa-chevron-down', collapsed);
+                icon.classList.toggle('fa-chevron-up', !collapsed);
+            });
         }
         function toggleStatsPanel(panel) {
             if (!UI.statsCollapsed) UI.statsCollapsed = { report: true, history: true };
@@ -4656,7 +4675,7 @@
                     </div>`;
             box.innerHTML = `
                 <div class="books-m">
-                    ${heroHtml}
+                    ${booksHeroBlock(heroHtml)}
                     ${isYear ? `<div class="books-sec">各月收入（純毛利）</div>${mMonthly}<div class="books-kv tot"><span class="lab">年純毛利合計</span><span class="num inc">${money(report.profitTotal)}</span></div>` : ''}
                     <div class="books-sec">收入</div>
                     ${mProfit}
@@ -4672,7 +4691,7 @@
                     ${isYear ? `<div class="books-kv mute"><span class="lab mute">一年不列逐筆明細，請改選一個月</span><span></span></div>` : `<div class="books-sec">明細　收購／料錢／維修料件為備查</div><div class="mb-2">${filterSelect('books-det-filter-m')}</div>${filterSummary}${mCards}`}
                 </div>
                 <div class="books-d">
-                    ${heroHtml}
+                    ${booksHeroBlock(heroHtml)}
                     <div class="mb-5">
                         <div class="flex items-center justify-between mb-2"><div class="text-xs font-bold tracking-[0.2em] text-slate-400">損益彙總</div><div class="text-[11px] text-slate-500">單位：元</div></div>
                         <table class="books-sheet"><colgroup><col><col style="width:9rem"></colgroup>
