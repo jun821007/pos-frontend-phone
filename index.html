@@ -3871,7 +3871,8 @@
             return (list || []).map((row) => {
                 const g = getOrderGroupForSalary(row.orderId);
                 const status = g ? String(g.status || row.status || 'Pending') : String(row.status || 'Pending');
-                const paid = isSalaryAlreadyPaid(row.orderId, row.kind);
+                // 已發不能只看當下載入的今日／歷史。隔天薪資流水不在這兩份資料裡，舊寫法會把已發又當成未發。
+                const paid = !!row.paid || isSalaryAlreadyPaid(row.orderId, row.kind);
                 return { ...row, status, paid: !!paid, customer: (g && g.customer) || row.customer || '' };
             });
         }
@@ -6854,7 +6855,11 @@
             if(!r.isConfirmed) return;
             const fee = (r.value && r.value.fees && r.value.fees[String(oid)]) || 0;
             try {
-                await API.handleTransaction({action:'settle', orderId:oid});
+                const res = await API.handleTransaction({action:'settle', orderId:oid});
+                if (!res || res.status === 'error') {
+                    Swal.fire({icon:'error', title:'入帳失敗', text: (res && res.msg) || '請重試', background:'#26221e'});
+                    return;
+                }
                 let feeOk = true;
                 if (fee > 0) feeOk = await recordPayFee(oid, info.customer, fee);
                 loadPending(); 
