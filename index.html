@@ -484,7 +484,7 @@
             <div id="rs-cart-panel" class="hidden md:flex w-80 bg-slate-900 border-l border-slate-800 flex-col h-full z-30 absolute md:static inset-0 md:inset-auto">
                 <div class="p-3 border-b border-slate-800 flex justify-between items-center bg-slate-800/50"><h2 class="font-bold text-white">進貨清單</h2><button onclick="toggleMobileCart('restock',false)" class="md:hidden text-slate-400 p-2"><i class="fa-solid fa-chevron-down"></i></button><button onclick="clearRestockCart()" class="text-xs text-red-400 hidden md:block">清空</button></div>
                 <div id="rs-cart-items" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
-                <div class="p-4 bg-slate-800 border-t border-slate-700 space-y-3"><div class="flex justify-between items-end"><span class="text-slate-400 text-sm">總支出</span><span class="text-2xl font-bold text-red-400" id="rs-cart-total">0</span></div><div><label class="text-slate-400 text-sm block mb-1">廠商名稱</label><input type="text" id="rs-vendor-name" placeholder="選填，例：日奇" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:border-red-500 outline-none text-sm"></div><button id="btn-submit-restock" onclick="submitRestock()" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-xl shadow-lg active:scale-95 transition">確認送出</button></div>
+                <div class="p-4 bg-slate-800 border-t border-slate-700 space-y-3"><div class="flex justify-between items-end"><span class="text-slate-400 text-sm">總支出</span><span class="text-2xl font-bold text-red-400" id="rs-cart-total">0</span></div><div><label class="text-slate-400 text-sm block mb-1">廠商名稱</label><select id="rs-vendor-name" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:border-red-500 outline-none text-sm"><option value="">不填</option></select><div class="flex gap-2 mt-2"><input type="text" id="rs-vendor-new" placeholder="新廠商，例：日奇" maxlength="40" class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:border-red-500 outline-none text-sm"><button type="button" id="rs-vendor-add" onclick="addRestockVendor()" class="shrink-0 px-3 py-2 rounded-lg bg-slate-700 border border-red-800 text-red-200 text-sm font-bold">新增</button></div></div><button id="btn-submit-restock" onclick="submitRestock()" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-xl shadow-lg active:scale-95 transition">確認送出</button></div>
             </div>
             <div id="mobile-float-bar-restock" onclick="toggleMobileCart('restock', true)" class="md:hidden fixed bottom-16 left-4 right-4 bg-red-600 text-white p-3 rounded-xl shadow-2xl flex justify-between items-center z-40 transform translate-y-24 transition-transform duration-300 hidden"><div class="font-bold flex items-center gap-2"><div class="bg-white text-red-600 w-6 h-6 rounded-full flex items-center justify-center text-xs" id="rs-mob-count">0</div> 待入庫</div><div class="font-mono font-bold text-lg" id="rs-mob-total">0</div></div>
         </div>
@@ -1118,7 +1118,7 @@
             });
         }
         let User = { name: '', isAdmin: false };
-        let UI = { tab: 'phone', sub: '', rsMode: 'inventory', rsCat: 'all', multiSelect: false, multiSelectAnchorId: null, selectedPhones: new Set(), selectedAcc: new Set(), selectedPendingOrders: new Set(), selectedSalaryRows: new Set(), pendingOrderMeta: {}, pendingOrdersByCustomer: {}, allPendingOrderIds: [], pendingTab: 'unpaid', statsCollapsed: { report: true, history: true }, booksHeroCollapsed: true, categoryOrder: null, favAccessoryIds: null, phoneAccKitMap: null, booksRepairVendors: ['台灣料商'], booksTransferVendors: [], kitMapEdit: -1, favSubCat: '', posPrefsLoaded: false, booksMode: 'month', lastBooksReport: null, lastFundData: null, booksContinuous: false, booksLooping: false, lastBooksEntryYmd: null, lastBooksVendor: '', lastBooksFoodNote: '飲料', booksSessionCount: 0, amendTarget: null, salaryTab: 'unpaid', salaryPaidRows: [], peerTransferMode: false, costMemoMonth: 0, hidePosCost: localStorage.getItem('pos_hide_cost') === '1', sendRepairStatus: '' };
+        let UI = { tab: 'phone', sub: '', rsMode: 'inventory', rsCat: 'all', multiSelect: false, multiSelectAnchorId: null, selectedPhones: new Set(), selectedAcc: new Set(), selectedPendingOrders: new Set(), selectedSalaryRows: new Set(), pendingOrderMeta: {}, pendingOrdersByCustomer: {}, allPendingOrderIds: [], pendingTab: 'unpaid', statsCollapsed: { report: true, history: true }, booksHeroCollapsed: true, categoryOrder: null, favAccessoryIds: null, phoneAccKitMap: null, booksRepairVendors: ['台灣料商'], booksTransferVendors: [], restockVendors: [], lastRestockVendor: '', kitMapEdit: -1, favSubCat: '', posPrefsLoaded: false, booksMode: 'month', lastBooksReport: null, lastFundData: null, booksContinuous: false, booksLooping: false, lastBooksEntryYmd: null, lastBooksVendor: '', lastBooksFoodNote: '飲料', booksSessionCount: 0, amendTarget: null, salaryTab: 'unpaid', salaryPaidRows: [], peerTransferMode: false, costMemoMonth: 0, hidePosCost: localStorage.getItem('pos_hide_cost') === '1', sendRepairStatus: '' };
         let cartFooterTranslateY = 0;
         const CART_FOOTER_DRAG_MAX_UP = 360;
         const CART_FOOTER_DRAG_MAX_DOWN = 0;
@@ -1430,7 +1430,7 @@
                 if (fp) fp.classList.add('translate-y-24');
                 if (fr) fr.classList.add('translate-y-24');
             }
-            if (v === 'restock') setRestockMode('inventory');
+            if (v === 'restock') { setRestockMode('inventory'); renderRestockVendorField(); }
             if (v === 'sendrepair') loadSendRepairs();
             if (v === 'setting') switchSettingTab(UI.settingTab || 'company');
         }
@@ -1606,6 +1606,9 @@
             if (Array.isArray(UI.booksTransferVendors)) {
                 try { localStorage.setItem('pos_books_transfer_vendors', JSON.stringify(UI.booksTransferVendors)); } catch (e) {}
             }
+            if (Array.isArray(UI.restockVendors)) {
+                try { localStorage.setItem('pos_restock_vendors', JSON.stringify(UI.restockVendors)); } catch (e) {}
+            }
         }
         function cleanVendorNamesLocal(list) {
             const out = [];
@@ -1659,6 +1662,14 @@
                 UI.booksRepairVendors = cleanVendorNamesLocal(res.booksRepairVendors);
                 if (!UI.booksRepairVendors.length) UI.booksRepairVendors = ['台灣料商'];
                 UI.booksTransferVendors = cleanVendorNamesLocal(res.booksTransferVendors);
+                if (Array.isArray(res.restockVendors)) UI.restockVendors = cleanVendorNamesLocal(res.restockVendors);
+                else {
+                    try {
+                        const rawRs = localStorage.getItem('pos_restock_vendors');
+                        UI.restockVendors = cleanVendorNamesLocal(rawRs ? JSON.parse(rawRs) : UI.restockVendors);
+                    } catch (err) { UI.restockVendors = cleanVendorNamesLocal(UI.restockVendors); }
+                }
+                renderRestockVendorField();
                 if (UI.phoneAccKitMap) {
                     try { localStorage.setItem('pos_phone_acc_kit_map', JSON.stringify(UI.phoneAccKitMap)); } catch (err) {}
                 }
@@ -1689,6 +1700,11 @@
                     const rawTv = localStorage.getItem('pos_books_transfer_vendors');
                     UI.booksTransferVendors = cleanVendorNamesLocal(rawTv ? JSON.parse(rawTv) : []);
                 } catch (err) { UI.booksTransferVendors = []; }
+                try {
+                    const rawRs = localStorage.getItem('pos_restock_vendors');
+                    UI.restockVendors = cleanVendorNamesLocal(rawRs ? JSON.parse(rawRs) : []);
+                } catch (err) { UI.restockVendors = []; }
+                renderRestockVendorField();
                 UI.posPrefsLoaded = false;
             }
         }
@@ -7665,6 +7681,62 @@
         }
 
         function toggleMobileCart(t, s) { const p = (t==='pos') ? document.getElementById('cart-panel') : document.getElementById('rs-cart-panel'); if(s) { p.classList.remove('hidden'); p.classList.add('flex', 'fixed', 'inset-0', 'z-50'); if (t === 'pos') { p.classList.add('mobile-cart-open'); resetCartFooterDrag(); } } else { if (t === 'pos') { p.classList.remove('mobile-cart-open'); resetCartFooterDrag(); } p.classList.add('hidden'); p.classList.remove('flex', 'fixed', 'inset-0', 'z-50'); } }
+        function restockVendorList() {
+            return cleanVendorNamesLocal(UI.restockVendors);
+        }
+        function renderRestockVendorField() {
+            const sel = document.getElementById('rs-vendor-name');
+            if (!sel) return;
+            const list = restockVendorList();
+            const current = String(sel.value || UI.lastRestockVendor || '').trim();
+            const preferred = list.includes(current) ? current : '';
+            sel.innerHTML = '<option value="">不填</option>' + list.map(v => `<option value="${booksEscape(v)}"${v === preferred ? ' selected' : ''}>${booksEscape(v)}</option>`).join('');
+            sel.value = preferred;
+        }
+        function readRestockVendorValue() {
+            const neu = document.getElementById('rs-vendor-new');
+            const typed = neu ? String(neu.value || '').trim() : '';
+            if (typed) return typed;
+            const sel = document.getElementById('rs-vendor-name');
+            return sel ? String(sel.value || '').trim() : '';
+        }
+        async function saveRestockVendors(next) {
+            UI.restockVendors = cleanVendorNamesLocal(next);
+            cachePosPrefsLocally();
+            renderRestockVendorField();
+            try {
+                const saved = await API.savePosPrefs({ restockVendors: UI.restockVendors });
+                if (saved && saved.status !== 'error' && Array.isArray(saved.restockVendors)) {
+                    UI.restockVendors = cleanVendorNamesLocal(saved.restockVendors);
+                    cachePosPrefsLocally();
+                    renderRestockVendorField();
+                }
+            } catch (e) {
+                console.warn('save restock vendor failed:', e);
+            }
+        }
+        async function addRestockVendor() {
+            const input = document.getElementById('rs-vendor-new');
+            const name = String((input && input.value) || '').trim();
+            if (!name) {
+                Swal.fire({ icon: 'warning', title: '請先輸入新廠商名稱', background: '#26221e', color: 'white' });
+                return;
+            }
+            if (name.length > 40) {
+                Swal.fire({ icon: 'warning', title: '廠商名稱請在 40 字以內', background: '#26221e', color: 'white' });
+                return;
+            }
+            const cur = restockVendorList();
+            if (input) input.value = '';
+            UI.lastRestockVendor = name;
+            if (cur.includes(name)) {
+                renderRestockVendorField();
+                return;
+            }
+            await saveRestockVendors([...cur, name]);
+            const sel = document.getElementById('rs-vendor-name');
+            if (sel) sel.value = name;
+        }
         function setRestockMode(m) {
             UI.rsMode = 'inventory';
             UI.rsCat = 'all';
@@ -7876,7 +7948,8 @@
             // 同一份清單重送（逾時後再按）沿用同單號，後端看到已寫過就不會重複入庫
             if (!UI.restockOid) UI.restockOid = 'EXP' + Date.now().toString().slice(-6) + Math.random().toString(36).slice(2, 5);
             const oid = UI.restockOid;
-                const vendorName = (document.getElementById('rs-vendor-name') && document.getElementById('rs-vendor-name').value) ? document.getElementById('rs-vendor-name').value.trim() : '';
+                const vendorName = readRestockVendorValue();
+                if (vendorName) UI.lastRestockVendor = vendorName;
             try {
                 const r = await API.handleRestock({items:RestockCart, person:User.name, orderId:oid, vendorName: vendorName || undefined});
                 if(r.status==='error'){ 
