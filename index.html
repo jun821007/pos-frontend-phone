@@ -441,7 +441,10 @@
             </div>
             <div id="pending-batch-bar" class="hidden mb-3 px-3 py-2.5 rounded-xl bg-green-950/40 border border-green-800 flex flex-wrap items-center justify-between gap-2">
                 <span id="pending-batch-summary" class="text-sm text-green-200">已選 0 筆 · $0</span>
-                <button type="button" onclick="batchSettlePending()" class="bg-green-600 hover:bg-green-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">批次入帳</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-bad-debt" onclick="batchBadDebtPending()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-bold px-3 py-1.5 rounded-lg text-sm">呆帳</button>
+                    <button type="button" onclick="batchSettlePending()" class="bg-green-600 hover:bg-green-500 text-white font-bold px-4 py-1.5 rounded-lg text-sm">批次入帳</button>
+                </div>
             </div>
             <div id="pending-list" class="flex-1 overflow-y-auto pb-20"></div>
             </div>
@@ -737,6 +740,7 @@
                     <span class="text-slate-400">版本</span>
                     <span id="setting-version" class="text-yellow-500 font-mono"></span>
                 </div>
+                <button type="button" id="btn-bad-debt-log" onclick="openBadDebtLog()" class="hidden w-full p-2.5 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 text-sm">呆帳紀錄</button>
                 <button onclick="doLogout()" class="w-full p-3 rounded-lg bg-red-900/50 text-red-400 border border-red-900">登出系統</button>
             </div>
         </div>
@@ -933,6 +937,18 @@
           },
           getPendingOrders: async () => {
             const res = await fetch(`${API_BASE_URL}/pending`);
+            return await res.json();
+          },
+          getBadDebts: async () => {
+            const res = await fetch(`${API_BASE_URL}/bad-debts`);
+            return await res.json();
+          },
+          writeOffBadDebts: async (data) => {
+            const res = await fetch(`${API_BASE_URL}/bad-debts`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
+            return await res.json();
+          },
+          restoreBadDebts: async (data) => {
+            const res = await fetch(`${API_BASE_URL}/bad-debts/restore`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
             return await res.json();
           },
           changePhoneStatus: async (id, status) => {
@@ -3128,6 +3144,10 @@
                 el.classList.toggle('hidden', !show);
                 el.style.display = show ? (id.startsWith('d-') ? 'flex' : 'flex') : 'none';
             });
+            ['btn-bad-debt', 'btn-bad-debt-log'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !show);
+            });
         }
 
         function salaryEsc(s) {
@@ -3870,7 +3890,8 @@
         function refreshSalaryQueueStatuses(list) {
             return (list || []).map((row) => {
                 const g = getOrderGroupForSalary(row.orderId);
-                const status = g ? String(g.status || row.status || 'Pending') : String(row.status || 'Pending');
+                let status = g ? String(g.status || row.status || 'Pending') : String(row.status || 'Pending');
+                if (String(row.status) === 'BadDebt' && status !== 'Completed') status = 'BadDebt';
                 const paid = isSalaryAlreadyPaid(row.orderId, row.kind);
                 return { ...row, status, paid: !!paid, customer: (g && g.customer) || row.customer || '' };
             });
@@ -3915,9 +3936,10 @@
         function renderSalaryQueue() {
             const box = document.getElementById('salary-queue-list');
             if (!box) return;
-            let list = refreshSalaryQueueStatuses(loadSalaryQueue());
-            saveSalaryQueue(list);
-            pruneSalarySelection(list);
+            const all = refreshSalaryQueueStatuses(loadSalaryQueue());
+            saveSalaryQueue(all);
+            pruneSalarySelection(all);
+            const list = all.filter((row) => row.paid || String(row.status) !== 'BadDebt');
             let readyTotal = 0;
             let pendingTotal = 0;
             list.forEach((row) => {
@@ -4440,10 +4462,12 @@
             const expenseDetails = [];
             let pendingPot = 0;
             const groups = {};
+            const badDebtRows = [];
             (rows || []).forEach((i, seq) => {
                 if (BlackList.orders.includes(i.orderId)) return;
                 if (BlackList.items.includes(i.orderId + '_' + i.itemId)) return;
                 if (i.status === 'Returned' || i.status === 'Deleted') return;
+                if (i.status === 'BadDebt') { badDebtRows.push({ row: i, seq }); return; }
                 if (isDefectLedger(i)) {
                     const when = parseLedgerDate(i.time);
                     if (!when || when < rangeStart || when > rangeEnd) return;
@@ -4511,6 +4535,31 @@
                 if (!groups[oid]) groups[oid] = { orderId: oid, customer: i.customer || '', person: i.person || '', time: i.time, seq, items: [] };
                 if (!groups[oid].customer && i.customer) groups[oid].customer = i.customer;
                 groups[oid].items.push(i);
+            });
+            const seqOf = new Map(badDebtRows.map((x) => [x.row, x.seq]));
+            groupBadDebts(badDebtRows.map((x) => x.row)).forEach((g) => {
+                const when = parseLedgerDate(g.writtenOffAt);
+                if (!when || when < rangeStart || when > rangeEnd || g.loss <= 0) return;
+                expense['虧損'] = (expense['虧損'] || 0) + g.loss;
+                expenseDetails.push({
+                    date: formatBooksYmd(when),
+                    ts: when.getTime(),
+                    seq: seqOf.get(g.items[0]) || 0,
+                    orderId: g.orderId,
+                    itemId: '',
+                    sheetRow: '',
+                    type: 'bad_debt',
+                    payMethod: g.payMethod,
+                    kind: '支出',
+                    subject: '虧損',
+                    name: '呆帳成本　' + g.summary,
+                    sale: 0,
+                    cost: g.loss,
+                    amount: g.loss,
+                    memo: false,
+                    customer: g.customer,
+                    person: g.person
+                });
             });
             Object.values(groups).forEach(g => {
                 const normalized = (g.items || []).filter(it => !isMultiPhoneExtraLine(it));
@@ -5909,7 +5958,7 @@
             DB.sales.slice().reverse().forEach(i => {
                 if(BlackList.orders.includes(i.orderId)) return;
                 if(BlackList.items.includes(i.orderId + '_' + i.itemId)) return;
-                if(i.status === 'Returned' || i.status === 'Deleted') return; 
+                if(i.status === 'Returned' || i.status === 'Deleted' || i.status === 'BadDebt') return; 
                 if(i.category === '調整入庫') return; 
                 if(isBooksOutflowType(i)) {
                     let cost = Number(i.cost) || 0;
@@ -6095,7 +6144,7 @@
             DB.pending.forEach(i => {
                 if(BlackList.orders.includes(i.orderId)) return;
                 if(BlackList.items.includes(i.orderId + '_' + i.itemId)) return;
-                if(i.status === 'Returned' || i.status === 'Deleted') return;
+                if(i.status === 'Returned' || i.status === 'Deleted' || i.status === 'BadDebt') return;
                 if(!groups[i.orderId]) groups[i.orderId] = { ...i, items:[], total:0, net:0 };
                 if (!groups[i.orderId].customer && i.customer) groups[i.orderId].customer = i.customer;
                 let sale = Number(i.salePrice) || 0;
@@ -6256,7 +6305,7 @@
             DB.history.forEach(i => {
                 if(BlackList.orders.includes(i.orderId)) return;
                 if(BlackList.items.includes(i.orderId + '_' + i.itemId)) return;
-                if(i.status === 'Returned' || i.status === 'Deleted') return; 
+                if(i.status === 'Returned' || i.status === 'Deleted' || i.status === 'BadDebt') return; 
                 if(i.category === '調整入庫') return; 
                 if(isBooksOutflowType(i)) {
                     let cost = Number(i.cost) || 0;
@@ -6530,6 +6579,147 @@
             } else {
                 Swal.fire({ icon: 'success', title: `已入帳 ${ok.length} 筆`, timer: 1500, background: '#26221e' });
             }
+        }
+
+        // 呆帳虧損＝這張單原本會算進毛利的成本（含贈品成本；運費、寄賣不記不算）
+        function badDebtLossOf(items) {
+            const list = (items || []).filter(it => it && !isMultiPhoneExtraLine(it) && !isDefectLedger(it) && !isBooksOutflowType(it));
+            const total = list.reduce((s, it) => {
+                const unpriced = parseNeedsPriceName(it.itemName || it.name);
+                const cost = unpriced ? unpriced.cost : (Number(it.cost) || 0);
+                if (isGiftDeduction(it) || booksCategoryOf(it)) return s + cost;
+                return s;
+            }, 0);
+            return Math.max(0, Math.round((total - consignOwnerShipping(list)) * 100) / 100);
+        }
+        function groupBadDebts(rows) {
+            const map = new Map();
+            (rows || []).forEach((r) => {
+                const oid = String(r.orderId || '');
+                if (!oid) return;
+                if (!map.has(oid)) map.set(oid, { orderId: oid, customer: r.customer || '過路客', person: r.person || '', payMethod: r.payMethod || '', time: r.time, writtenOffAt: r.settledAt || r.time, items: [] });
+                map.get(oid).items.push(r);
+            });
+            return [...map.values()].map((g) => {
+                const names = g.items.filter(it => !isMultiPhoneExtraLine(it)).map(it => stripLedgerName(it.itemName || it.name || '')).filter(Boolean);
+                return {
+                    ...g,
+                    total: g.items.reduce((s, it) => s + (Number(it.salePrice) || 0), 0),
+                    loss: badDebtLossOf(g.items),
+                    summary: names.slice(0, 2).join('、') + (names.length > 2 ? ` 等 ${names.length} 項` : '')
+                };
+            });
+        }
+        function syncLocalBadDebtStatus(orderIds, status) {
+            const ids = new Set((orderIds || []).map(String));
+            ids.forEach(id => { delete OrderRegistry[id]; });
+            const mark = (rows) => (rows || []).forEach(r => { if (ids.has(String(r.orderId)) && r.status !== 'Returned' && r.status !== 'Deleted') r.status = status; });
+            mark(DB.sales);
+            mark(DB.history);
+            saveSalaryQueue(loadSalaryQueue().map(r => (ids.has(String(r.orderId)) && !r.paid) ? { ...r, status } : r));
+        }
+        async function batchBadDebtPending() {
+            if (!(User && User.isAdmin)) {
+                Swal.fire({ icon: 'error', title: '僅管理員可處理呆帳', background: '#26221e', color: 'white' });
+                return;
+            }
+            const ids = Array.from(UI.selectedPendingOrders);
+            if (!ids.length) return;
+            const groups = groupBadDebts((DB.pending || []).filter(r => ids.includes(String(r.orderId)) && r.status === 'Pending'));
+            const total = groups.reduce((s, g) => s + g.total, 0);
+            const loss = groups.reduce((s, g) => s + g.loss, 0);
+            const lines = groups.map(g => `${booksEscape(g.customer)} · ${booksEscape(g.orderId)} · $${g.total.toLocaleString()}`).join('<br>');
+            const r = await Swal.fire({
+                title: '列為呆帳？',
+                html: `<div class="text-left text-sm text-slate-200"><div class="mb-2">共 <b>${groups.length}</b> 張，未收 <b class="text-yellow-400">$${total.toLocaleString()}</b></div><div class="text-xs text-slate-400 max-h-40 overflow-y-auto leading-5">${lines}</div><div class="mt-3 text-sm">成本 <b class="text-red-400">$${Math.round(loss).toLocaleString()}</b> 記成本月虧損</div><div class="mt-2 text-xs text-slate-500">之後不會出現在未結、今日、歷史和客戶帳本，庫存不變。要找回來請到設定的「呆帳紀錄」。</div></div>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: '確認列為呆帳',
+                confirmButtonColor: '#b91c1c',
+                cancelButtonText: '取消',
+                background: '#26221e',
+                color: 'white'
+            });
+            if (!r.isConfirmed) return;
+            Swal.fire({ title: '處理中...', allowOutsideClick: false, background: '#26221e', color: 'white', didOpen: () => { Swal.showLoading(); } });
+            try {
+                const res = await API.writeOffBadDebts({ orderIds: groups.map(g => g.orderId), person: User.name });
+                if (!res || res.status !== 'success') throw new Error((res && res.msg) || '請重試');
+                const done = res.done || [];
+                done.forEach(id => UI.selectedPendingOrders.delete(String(id)));
+                syncLocalBadDebtStatus(done, 'BadDebt');
+                await loadPending();
+                fetchData({ force: true });
+                const failed = res.failed || [];
+                const applied = (res.creditApplied || []).length;
+                if (failed.length) {
+                    Swal.fire({ icon: 'warning', title: `完成 ${done.length} 張，失敗 ${failed.length} 張`, text: failed.map(f => `${f.orderId}: ${f.msg}`).join('\n'), background: '#26221e', color: 'white' });
+                } else {
+                    Swal.fire({ icon: 'success', title: `已列為呆帳 ${done.length} 張`, text: applied ? `客戶儲值金已結清後面 ${applied} 張` : '', timer: applied ? undefined : 1500, background: '#26221e', color: 'white' });
+                }
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: '呆帳處理失敗', text: e.message || '請重試', background: '#26221e', color: 'white' });
+            }
+        }
+        async function openBadDebtLog() {
+            if (!(User && User.isAdmin)) return;
+            Swal.fire({ title: '載入中...', allowOutsideClick: false, background: '#26221e', color: 'white', didOpen: () => { Swal.showLoading(); } });
+            let groups;
+            try {
+                const res = await API.getBadDebts();
+                if (!res || res.status !== 'success') throw new Error((res && res.msg) || '請重試');
+                groups = groupBadDebts(res.rows || []).sort((a, b) => (parseLedgerDate(b.writtenOffAt)?.getTime() || 0) - (parseLedgerDate(a.writtenOffAt)?.getTime() || 0));
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: '載入失敗', text: e.message || '請重試', background: '#26221e', color: 'white' });
+                return;
+            }
+            const day = (v) => { const d = parseLedgerDate(v); return d ? formatBooksYmd(d) : '-'; };
+            const body = groups.length ? groups.map((g, idx) => `<div class="flex items-start justify-between gap-2 py-2 border-b border-slate-700">
+                    <div class="min-w-0">
+                        <div class="text-white font-bold">${booksEscape(g.customer)}　$${g.total.toLocaleString()}</div>
+                        <div class="text-xs text-slate-400 break-words">${booksEscape(g.summary)}</div>
+                        <div class="text-[11px] text-slate-500">${booksEscape(g.orderId)}　結帳 ${day(g.time)}　處理 ${day(g.writtenOffAt)}　虧損 $${Math.round(g.loss).toLocaleString()}</div>
+                    </div>
+                    <button type="button" data-restore="${idx}" class="shrink-0 text-xs px-2 py-1.5 rounded-lg bg-slate-700 border border-slate-500 text-slate-100">改回未結</button>
+                </div>`).join('') : '<div class="text-center text-slate-500 py-6">目前沒有呆帳</div>';
+            let pick = null;
+            await Swal.fire({
+                title: '呆帳紀錄',
+                html: `<div class="text-left text-sm max-h-[60vh] overflow-y-auto">${body}</div>`,
+                confirmButtonText: '關閉',
+                background: '#26221e',
+                color: 'white',
+                didOpen: (popup) => {
+                    popup.querySelectorAll('[data-restore]').forEach(btn => {
+                        btn.onclick = () => { pick = groups[Number(btn.dataset.restore)]; Swal.close(); };
+                    });
+                }
+            });
+            if (pick) await restoreBadDebt(pick);
+        }
+        async function restoreBadDebt(g) {
+            const r = await Swal.fire({
+                title: '改回未結？',
+                text: `${g.customer}　${g.orderId}　$${g.total.toLocaleString()}。記帳裡的呆帳虧損會一起取消。`,
+                showCancelButton: true,
+                confirmButtonText: '改回未結',
+                cancelButtonText: '取消',
+                background: '#26221e',
+                color: 'white'
+            });
+            if (!r.isConfirmed) return openBadDebtLog();
+            Swal.fire({ title: '處理中...', allowOutsideClick: false, background: '#26221e', color: 'white', didOpen: () => { Swal.showLoading(); } });
+            try {
+                const res = await API.restoreBadDebts({ orderIds: [g.orderId], person: User.name });
+                if (!res || res.status !== 'success') throw new Error((res && res.msg) || '請重試');
+                syncLocalBadDebtStatus(res.done || [g.orderId], 'Pending');
+                LedgerCustomers.at = 0;
+                fetchData({ force: true });
+                await Swal.fire({ icon: 'success', title: '已改回未結', timer: 1200, showConfirmButton: false, background: '#26221e', color: 'white' });
+            } catch (e) {
+                await Swal.fire({ icon: 'error', title: '改回未結失敗', text: e.message || '請重試', background: '#26221e', color: 'white' });
+            }
+            openBadDebtLog();
         }
 
         async function confirmUnsettle(oid, amt) {
